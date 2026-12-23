@@ -30,13 +30,26 @@ Trois sortes de niveaux :
 | Théorème | rouge | déduire une loi générale (avec jokers) |
 | Impossibilité | noir | montrer qu’une forme **ne se déduit pas**, par un invariant |
 
-## Livre I (jouable)
+## Livre I (jouable) : treize propositions
 
-1. Effacer un mot (réécriture)
-2. Ce qu’on ne peut pas déduire (invariant de parité)
-3. Les parenthèses ne comptent pas (associativité généralisée)
-4. Le neutre est unique
-5. L’inverse d’un produit
+| | Proposition | Sorte |
+|---|---|---|
+| I | Effacer un mot | problème |
+| II | Trier les couleurs | problème |
+| III | Le jeu du triangle | problème |
+| IV | Ce qu’on ne peut pas déduire (parité) | impossibilité |
+| V | Le poids des couleurs (à 3 près) | impossibilité |
+| VI | Les parenthèses ne comptent pas | théorème |
+| VII | Échanger et regrouper (commutativité) | théorème |
+| VIII | Cinq carrés (associativité généralisée) | théorème |
+| IX | Le neutre est unique | théorème |
+| X | L’inverse d’un produit | théorème |
+| XI | Simplifier | théorème |
+| XII | Le seul carré qui ne change rien | théorème |
+| XIII | Quand tout carré est neutre, le groupe est commutatif | théorème |
+
+Les numéros suivent l’ordre du tableau `LEVELS` ; les identifiants (`I.1`…)
+restent fixes pour ne pas perdre la progression enregistrée.
 
 Livres prévus : ensembles et applications, lois de composition (tables de
 Cayley), groupes, sous-groupes et Lagrange, morphismes et quotients, anneaux,
@@ -64,9 +77,10 @@ npm start          # ou : python3 -m http.server 8000
 
 Dans `js/data/levels.js` : `mode` (`word` ou `tree`), les `rules`
 (`{ id, name, lhs, rhs }`, écrites avec `W('r b~ $x')` ou `T('($x $y) $z')`),
-`start`, `goal` et `par`. Les tests vérifient que la plus courte déduction
+`start`, `goal` et `par`. Une impossibilité donne aussi son `invariant`
+(une fonction du mot) et les étapes de sa démonstration. Les tests vérifient que la plus courte déduction
 compte exactement `par` coups, et qu’un niveau « impossibilité » est bien hors
-d’atteinte.
+d’atteinte, avec un invariant qui ne change jamais.
 
 ## Tests
 

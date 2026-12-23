@@ -4,7 +4,13 @@ import { applyRule, same } from './term.js';
 import { atomSVG, frameSVG, wordLayout, treeLayout, termSVG, ruleSVG } from './glyph.js';
 import { LEVELS } from './data/levels.js';
 
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ROMAN_DIGITS = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+/** Chiffres romains (jusqu'à XXXIX, bien assez pour un livre). */
+export function roman(n) {
+  let out = '';
+  for (const [v, d] of ROMAN_DIGITS) while (n >= v) { out += d; n -= v; }
+  return out;
+}
 export const KIND = { problem: 'Problème', theorem: 'Théorème', impossible: 'Impossibilité' };
 
 export function starsHTML(n, max = 3) {
@@ -169,7 +175,7 @@ export class LevelScreen {
       <div class="level">
         <header class="topbar">
           <a class="back" href="#/">← Sommaire</a>
-          <h1>Proposition ${ROMAN[L.n]}. <em class="k-${L.kind}">${KIND[L.kind]}.</em></h1>
+          <h1>Proposition ${roman(L.n)}. <em class="k-${L.kind}">${KIND[L.kind]}.</em></h1>
           <div class="opts"><button class="btn small ref-btn">Notions</button></div>
         </header>
         <main>
@@ -401,7 +407,7 @@ export class LevelScreen {
       ${L.unlock ? `<p class="unlock">${ICON.key}<span>Nouvel outil : <b>${L.unlock.name}</b>. ${L.unlock.text}</span></p>` : ''}
       <div class="actions">
         <a class="btn" href="#/">Sommaire</a>
-        ${next ? `<a class="btn primary" href="#/p/${next.id}">Proposition ${ROMAN[next.n]} →</a>` : ''}
+        ${next ? `<a class="btn primary" href="#/p/${next.id}">Proposition ${roman(next.n)} →</a>` : ''}
       </div>`;
     this.$('.work').appendChild(box);
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

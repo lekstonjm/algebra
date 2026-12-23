@@ -1,6 +1,6 @@
 // Sommaire, progression et navigation.
 import { LEVELS, LEVEL_BY_ID, BOOKS, NOTIONS } from './data/levels.js';
-import { LevelScreen, starsHTML, ROMAN, KIND } from './game.js';
+import { LevelScreen, starsHTML, roman, KIND } from './game.js';
 import { COLORS, defsSVG } from './glyph.js';
 
 const KEY = 'byrne-algebre-v1';
@@ -42,7 +42,7 @@ function home() {
     const ok = store.playable(level), st = store.solved[level.id];
     return `
       <a class="tile ${level.kind} ${ok ? '' : 'locked'} ${st ? 'solved' : ''}" ${ok ? `href="#/p/${level.id}"` : ''}>
-        <span class="num">${ROMAN[level.n]}</span>
+        <span class="num">${roman(level.n)}</span>
         <span class="kind">${KIND[level.kind]}</span>
         <span class="txt">${level.title}</span>
         ${st ? starsHTML(st) : ok ? '<span class="play">Jouer</span>' : '<span class="lock">Verrouillée</span>'}

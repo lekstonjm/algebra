@@ -28,6 +28,11 @@ test('règles dans les deux sens', () => {
   assert.deepEqual(applyRule(as, T('((r y) b) k'), { path: [] }, 'tree').map((r) => r.term), [T('(r y) (b k)')]);
 });
 
+test('numérotation et identifiants', () => {
+  assert.deepEqual(LEVELS.map((l) => l.n), LEVELS.map((_, i) => i + 1));
+  assert.equal(new Set(LEVELS.map((l) => l.id)).size, LEVELS.length);
+});
+
 for (const level of LEVELS) {
   test(`niveau ${level.id} : ${level.title}`, () => {
     const d = shortest(level.start, level.goal, level.rules, level.mode, level.opts, { maxLen: 8, maxDepth: 8 });
@@ -36,8 +41,10 @@ for (const level of LEVELS) {
       const all = reachable(level.start, level.rules, level.mode, level.opts, 7);
       assert.ok(all.length > 20);
       assert.ok(!all.some((t) => same(t, level.goal)));
-      const odd = (t) => t.filter((a) => a === 'r').length % 2;
-      assert.ok(all.every((t) => odd(t) === odd(level.start)), 'invariant de parité');
+      const inv = level.invariant;
+      assert.ok(inv, 'une impossibilité donne son invariant');
+      assert.ok(all.every((t) => inv(t) === inv(level.start)), 'l’invariant ne change pas');
+      assert.notEqual(inv(level.start), inv(level.goal), 'l’invariant sépare départ et but');
       for (const st of level.proof) assert.equal(st.choices.filter((c) => c.ok).length, 1);
     } else {
       assert.equal(d, level.par, `plus courte déduction : ${d}, par annoncé : ${level.par}`);
