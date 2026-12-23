@@ -54,9 +54,39 @@ Trois sortes de niveaux :
 Les numéros suivent l’ordre du tableau `LEVELS` ; les identifiants (`I.1`…)
 restent fixes pour ne pas perdre la progression enregistrée.
 
-Livres prévus : ensembles et applications, lois de composition (tables de
-Cayley), groupes, sous-groupes et Lagrange, morphismes et quotients, anneaux,
-corps, lois externes, algèbres.
+## Livre II (jouable) : ensembles et applications
+
+Trois mécaniques nouvelles :
+
+- **construire un ensemble** (`mode: 'sets'`) : des sacs de carrés, sans ordre
+  ni répétition ; on en choisit deux et l’on applique ∪, ∩ ou ∖ ;
+- **démontrer une loi des ensembles** (`mode: 'tree'` avec opérations) : les
+  cadres portent ∪ ou ∩, et l’on réécrit avec les lois du treillis
+  (commutativité, associativité, absorption) ;
+- **cocher une relation** (`mode: 'grid'`) : une grille, une ligne par élément
+  de départ, une colonne par élément d’arrivée ; on y dessine une application,
+  une bijection, une composée, une réciproque.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I | Réunir | problème |
+| II | Ce qu’ils ont en commun | problème |
+| III | Ôter (différence symétrique) | problème |
+| IV | Ce qu’on ne peut pas construire sans ∖ | impossibilité |
+| V | Réunir un ensemble avec lui-même (idempotence) | théorème |
+| VI | Ranger une réunion | théorème |
+| VII | L’inclusion vue de deux côtés | théorème |
+| VIII | Une application | problème |
+| IX | Une bijection (cases interdites) | problème |
+| X | Les tiroirs (pas d’injection de 4 dans 3) | impossibilité |
+| XI | Composer | problème |
+| XII | La réciproque | problème |
+
+Chaque livre s’ouvre par sa première proposition ; les suivantes se débloquent
+une à une.
+
+Livres prévus : lois de composition (tables de Cayley), groupes, sous-groupes
+et Lagrange, morphismes et quotients, anneaux, corps, lois externes, algèbres.
 
 ## Jouer en local
 
@@ -72,8 +102,10 @@ npm start          # ou : python3 -m http.server 8000
 | `js/term.js` | mots et arbres, filtrage avec jokers, jokers libres, réécriture, recherche de plus courte déduction |
 | `js/glyph.js` | pictogrammes SVG (carrés, inverses hachurés, jokers, cadres) |
 | `js/game.js` | écran d’une proposition : planche, axiomes, déduction, démonstrations d’impossibilité |
+| `js/play.js` | les mécaniques « ensembles » et « grilles » du Livre II |
+| `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js` | **les niveaux** (données) et les notions |
+| `js/data/levels.js`, `js/data/book2.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

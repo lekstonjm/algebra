@@ -3,6 +3,7 @@
 // Deux sortes de termes :
 //  - un MOT est une suite d'atomes : ['r', 'b', 'b~'] ;
 //  - un ARBRE est un atome ou une paire [gauche, droite] : [['r', 'y'], 'b'].
+//    Une paire peut porter une opération : [gauche, droite, '∪'].
 // Un atome est une couleur (r, b, y, k), un neutre (e, f), ou un joker ($x,
 // $y, $z) dans les règles. Le suffixe « ~ » marque l'inverse.
 
@@ -16,20 +17,34 @@ export const same = (a, b) => key(a) === key(b);
 /** Lit un mot écrit « r b b~ » (atomes séparés par des espaces). */
 export const W = (s) => s.trim().split(/\s+/).filter(Boolean);
 
-/** Lit un arbre écrit « ((r y) b) k » : une paire par parenthèse. */
+export const OPS = ['∪', '∩'];
+
+/**
+ * Lit un arbre écrit « ((r y) b) k » (une paire par parenthèse), ou avec des
+ * opérations : « (A ∪ B) ∩ $x ».
+ */
 export function T(s) {
-  const toks = s.match(/\(|\)|[^\s()]+/g) || [];
+  const toks = s.match(/\(|\)|[∪∩]|[^\s()∪∩]+/g) || [];
   let i = 0;
   const seq = () => {
-    const items = [];
+    let acc = null, op = null;
     while (i < toks.length && toks[i] !== ')') {
-      if (toks[i] === '(') { i++; items.push(seq()); i++; } else items.push(toks[i++]);
+      const tk = toks[i];
+      if (OPS.includes(tk)) { op = tk; i++; continue; }
+      let item;
+      if (tk === '(') { i++; item = seq(); i++; } else { item = tk; i++; }
+      // Une suite de plus de deux éléments se lit de gauche à droite.
+      acc = acc === null ? item : op ? [acc, item, op] : [acc, item];
+      op = null;
     }
-    // Une suite de plus de deux éléments se lit de gauche à droite.
-    return items.reduce((a, b) => [a, b]);
+    return acc;
   };
   return seq();
 }
+
+/** L'opération d'une paire (null pour la loi des cadres du Livre I). */
+export const opOf = (t) => (Array.isArray(t) ? t[2] ?? null : null);
+const pair = (l, r, op) => (op ? [l, r, op] : [l, r]);
 
 // ---------------------------------------------------------------- mots --
 
@@ -80,7 +95,7 @@ export function matchTree(p, t, env = {}) {
     return { ...env, [p]: t };
   }
   if (typeof p === 'string') return p === t ? env : null;
-  if (!Array.isArray(t)) return null;
+  if (!Array.isArray(t) || opOf(p) !== opOf(t)) return null;
   const e = matchTree(p[0], t[0], env);
   return e && matchTree(p[1], t[1], e);
 }
@@ -88,7 +103,7 @@ export function matchTree(p, t, env = {}) {
 function instTree(p, env) {
   if (isVar(p)) return env[p] ?? p;
   if (typeof p === 'string') return p;
-  return [instTree(p[0], env), instTree(p[1], env)];
+  return pair(instTree(p[0], env), instTree(p[1], env), opOf(p));
 }
 
 export function getAt(t, path) {
@@ -103,7 +118,7 @@ export function setAt(t, path, v) {
   return c;
 }
 
-const varsOf = (t) => (Array.isArray(t) ? t.flatMap(varsOf) : isVar(t) ? [base(t)] : []);
+const varsOf = (t) => (Array.isArray(t) ? t.slice(0, 2).flatMap(varsOf) : isVar(t) ? [base(t)] : []);
 
 // ---------------------------------------------------------- réécriture --
 
@@ -200,8 +215,8 @@ function* fillings(r, fill, mode, i = 0, vals = {}) {
 export function palette(level) {
   const atoms = new Set();
   const walk = (t) => {
-    if (Array.isArray(t)) t.forEach(walk);
-    else if (!isVar(t)) atoms.add(t);
+    if (Array.isArray(t)) t.slice(0, 2).forEach(walk);
+    else if (!isVar(t) && !OPS.includes(t)) atoms.add(t);
   };
   [level.start, level.goal, ...level.rules.flatMap((r) => [r.lhs, r.rhs])].forEach(walk);
   // Avec des jokers inversés, les inverses des couleurs sont aussi permis.
@@ -210,7 +225,7 @@ export function palette(level) {
   }
   return [...atoms].sort((a, b) => order(a) - order(b));
 }
-const ORDER = ['r', 'y', 'b', 'k', 'e', 'f'];
+const ORDER = ['r', 'y', 'b', 'k', 'e', 'f', 'A', 'B', 'C', '0'];
 const order = (a) => ORDER.indexOf(base(a)) * 2 + (isInv(a) ? 1 : 0);
 
 /** Valeurs candidates d'un joker pour le solveur : les mots courts du niveau. */

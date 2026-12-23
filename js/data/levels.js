@@ -10,12 +10,13 @@
 //   proof  (impossibilités) les étapes de la démonstration.
 import { W, T } from '../term.js';
 import { wordSVG, treeSVG, emptySVG } from '../glyph.js';
+import { BOOK2, NOTIONS2 } from './book2.js';
 
 const w = (s) => wordSVG(W(s));
 const t = (s) => treeSVG(T(s));
 const nil = emptySVG();
 
-export const LEVELS = [
+const BOOK1 = [
   // ------------------------------------------------------- réécriture
   {
     id: 'I.1', kind: 'problem', mode: 'word',
@@ -356,13 +357,18 @@ export const LEVELS = [
   },
 ];
 
-LEVELS.forEach((l, i) => { l.n = i + 1; });
+/** Les livres jouables. Chaque niveau reçoit son livre et son numéro dans le livre. */
+export const PLAYABLE = [
+  { n: 'I', title: 'Mots, lois et parenthèses', levels: BOOK1 },
+  { n: 'II', title: 'Ensembles et applications', levels: BOOK2 },
+];
+PLAYABLE.forEach((b) => b.levels.forEach((l, i) => { l.n = i + 1; l.book = b.n; }));
 
+export const LEVELS = PLAYABLE.flatMap((b) => b.levels);
 export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 
 /** Les livres à venir, pour le sommaire. */
 export const BOOKS = [
-  { n: 'II', title: 'Ensembles et applications', txt: 'Sacs de carrés, union, intersection, produit cartésien, injections et surjections.' },
   { n: 'III', title: 'Lois de composition', txt: 'Tables de Cayley en couleurs : loi interne, commutativité, associativité.' },
   { n: 'IV', title: 'Groupes', txt: 'Tables de groupe à compléter, simplification, ordre d’un élément.' },
   { n: 'V', title: 'Sous-groupes', txt: 'Classes et théorème de Lagrange.' },
@@ -386,4 +392,5 @@ export const NOTIONS = [
   ['Inverse', 'L’inverse d’un élément, dessiné hachuré, composé avec lui donne le neutre.'],
   ['Groupe', 'Une loi associative, avec un neutre, où chaque élément a un inverse.'],
   ['Hypothèse', 'Une égalité supposée vraie le temps d’une démonstration.'],
+  ...NOTIONS2,
 ];

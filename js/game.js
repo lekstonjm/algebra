@@ -1,8 +1,19 @@
 // Écran d'une proposition : planche à gauche (le terme), page à droite
 // (énoncé, axiomes, déduction).
 import { applyRule, same, palette, key } from './term.js';
-import { atomSVG, frameSVG, wordLayout, treeLayout, termSVG, ruleSVG, wordSVG } from './glyph.js';
+import { atomSVG, frameSVG, opSVG, wordLayout, treeLayout, termSVG, ruleSVG, wordSVG } from './glyph.js';
 import { LEVELS } from './data/levels.js';
+import { SetsPlay, GridPlay } from './play.js';
+import { setSVG as bagSVG } from './glyph.js';
+
+const GRID_GOALS = { map: 'une application', injective: 'une injection', surjective: 'une surjection', bijective: 'une bijection', equal: 'la grille demandée' };
+
+/** Ce qu'il faut obtenir, dessiné dans la barre d'outils. */
+function goalHTML(L) {
+  if (L.mode === 'sets') return bagSVG(L.goal, { s: 18 });
+  if (L.mode === 'grid') return `<span class="goal-word">${L.grid.short || GRID_GOALS[L.grid.goal]}</span>`;
+  return termSVG(L.goal, L.mode, { s: 22 });
+}
 
 const ROMAN_DIGITS = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 /** Chiffres romains (jusqu'à XXXIX, bien assez pour un livre). */
@@ -110,6 +121,7 @@ class Board {
       const k = key(it.path);
       const cls = `${k === selK ? 'sel' : ''} ${frK !== null && k.startsWith(frK) ? 'fresh' : ''}`;
       if (it.kind === 'frame') out += `<g data-path="${k}" class="frame ${cls}">${frameSVG(it, S)}</g>`;
+      else if (it.kind === 'op') out += `<g data-path="${k}" class="frame opsym">${opSVG(it.op, it.x, it.y, S)}</g>`;
       else out += `<g data-path="${k}" class="atom ${cls}">${atomSVG(it.a, it.x, it.y, S)}</g>`;
     }
     this.svg.innerHTML = out;
@@ -171,11 +183,13 @@ export class LevelScreen {
     this.store = store;
     this.root = root;
     const L = level;
+    const rewrite = L.mode === 'word' || L.mode === 'tree';
+    const panel = rewrite ? 'Axiomes' : L.mode === 'sets' ? 'Opérations' : 'Données';
     root.innerHTML = `
-      <div class="level">
+      <div class="level m-${L.mode}">
         <header class="topbar">
           <a class="back" href="#/">← Sommaire</a>
-          <h1>Proposition ${roman(L.n)}. <em class="k-${L.kind}">${KIND[L.kind]}.</em></h1>
+          <h1><span class="bk">Livre ${L.book} ·</span> Proposition ${roman(L.n)}. <em class="k-${L.kind}">${KIND[L.kind]}.</em></h1>
           <div class="opts"><button class="btn small ref-btn">Notions</button></div>
         </header>
         <main>
@@ -184,7 +198,7 @@ export class LevelScreen {
               <button class="tool" data-act="undo" title="Annuler le dernier coup">${ICON.undo}<span>Annuler</span></button>
               <button class="tool" data-act="reset" title="Revenir au terme de départ">${ICON.reset}<span>Recommencer</span></button>
               ${L.mode === 'word' ? `<button class="tool" data-act="all" title="Choisir tout le mot">${ICON.all}<span>Tout</span></button>` : ''}
-              <span class="goal">Objectif : ${termSVG(L.goal, L.mode, { s: 22 })}</span>
+              <span class="goal">Objectif : ${goalHTML(L)}</span>
             </div>
             <div class="board-wrap"></div>
             <div class="prompt"></div>
@@ -192,27 +206,32 @@ export class LevelScreen {
           <aside class="page">
             <h2 class="ptitle">${L.title}</h2>
             <p class="enunc"><span class="dropcap">${stripTags(L.enunc)[0]}</span>${dropFirst(L.enunc)}</p>
-            <div class="axioms"><h3>Axiomes</h3><div class="cards"></div></div>
+            <div class="axioms"><h3>${panel}</h3><div class="cards"></div></div>
             <div class="status"></div>
             <div class="hints"></div>
             <div class="actions">
               <button class="btn hint-btn">Indice</button>
               ${L.kind === 'impossible' ? '<button class="btn primary impossible-btn">C’est impossible !</button>' : ''}
             </div>
-            <div class="deriv"><h3>Déduction</h3><ol class="chain"></ol></div>
+            <div class="deriv" ${L.mode === 'grid' ? 'hidden' : ''}><h3>${L.mode === 'sets' ? 'Constructions' : 'Déduction'}</h3><ol class="chain"></ol></div>
             <div class="work"></div>
           </aside>
         </main>
       </div>`;
     this.$ = (s) => root.querySelector(s);
     this.promptEl = this.$('.prompt');
-    this.board = new Board(this.$('.board-wrap'), L.mode, (sel) => this.onSelect(sel));
     this.$('.ref-btn').addEventListener('click', () => window.dispatchEvent(new CustomEvent('show-reference')));
     this.$('.hint-btn').addEventListener('click', () => this.hint());
     this.$('.impossible-btn')?.addEventListener('click', () => this.startImpossible());
     root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => this.act(b.dataset.act)));
-    this.renderCards();
     this.hintIdx = 0;
+    if (!rewrite) {
+      // Ensembles et grilles : une mécanique à part, qui gère planche et panneau.
+      this.ctl = new (L.mode === 'sets' ? SetsPlay : GridPlay)(this);
+      return;
+    }
+    this.board = new Board(this.$('.board-wrap'), L.mode, (sel) => this.onSelect(sel));
+    this.renderCards();
     this.reset();
   }
 
@@ -243,6 +262,7 @@ export class LevelScreen {
 
   act(a) {
     if (this.won) return;
+    if (this.ctl) { this.ctl.act(a); return; }
     if (a === 'reset') this.reset();
     else if (a === 'undo' && this.history.length) {
       this.term = this.history.pop();
@@ -448,7 +468,8 @@ export class LevelScreen {
   // ------------------------------------------------------------- fin --
   finish(stars, detail) {
     this.won = true;
-    this.board.locked = true;
+    if (this.board) this.board.locked = true;
+    if (this.ctl) this.ctl.locked = true;
     const L = this.level;
     this.store.solve(L.id, stars);
     const next = LEVELS[LEVELS.indexOf(L) + 1];
@@ -463,7 +484,7 @@ export class LevelScreen {
       ${L.unlock ? `<p class="unlock">${ICON.key}<span>Nouvel outil : <b>${L.unlock.name}</b>. ${L.unlock.text}</span></p>` : ''}
       <div class="actions">
         <a class="btn" href="#/">Sommaire</a>
-        ${next ? `<a class="btn primary" href="#/p/${next.id}">Proposition ${roman(next.n)} →</a>` : ''}
+        ${next ? `<a class="btn primary" href="#/p/${next.id}">${next.book === L.book ? 'P' : `Livre ${next.book}, p`}roposition ${roman(next.n)} →</a>` : ''}
       </div>`;
     this.$('.work').appendChild(box);
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

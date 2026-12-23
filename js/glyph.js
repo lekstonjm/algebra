@@ -26,8 +26,36 @@ function mark(v, x, y, s) {
   return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${INK2}"/>`;
 }
 
+/** Couleur du contour de chaque ensemble nommé (Livre II). */
+export const SET_COLORS = { A: COLORS.r, B: COLORS.b, C: COLORS.y };
+
+/** Un ensemble dessiné comme un sac : contour épais et arrondi. */
+function bagSVG(a, x, y, s, extra) {
+  const sw = Math.max(1.4, s * 0.12), d = sw / 2;
+  const shape = (attrs) => `<rect x="${f(x + d)}" y="${f(y + d)}" width="${f(s - sw)}" height="${f(s - sw)}" rx="${f(s * 0.34)}" ${attrs} ${extra}/>`;
+  if (a === '0') {
+    return shape(`fill="${PAPER}" stroke="${INK2}" stroke-width="${f(sw * 0.7)}" stroke-dasharray="${f(s * 0.12)} ${f(s * 0.09)}"`) +
+      `<path d="M${f(x + s * 0.2)},${f(y + s * 0.8)} L${f(x + s * 0.8)},${f(y + s * 0.2)}" stroke="${INK2}" stroke-width="${f(sw * 0.6)}" pointer-events="none"/>`;
+  }
+  return shape(`fill="${PAPER}" stroke="${SET_COLORS[a]}" stroke-width="${f(sw)}"`) +
+    `<circle cx="${f(x + s / 2)}" cy="${f(y + s / 2)}" r="${f(s * 0.09)}" fill="${SET_COLORS[a]}" pointer-events="none"/>`;
+}
+
+/** Le symbole d'une opération, ∪ ou ∩, centré en (cx, cy). */
+export function opSVG(op, cx, cy, s, extra = '') {
+  const r = s * 0.2, h = s * 0.26;
+  const d = op === '∪'
+    ? `M${f(cx - r)},${f(cy - h)} V${f(cy)} A${f(r)},${f(r)} 0 0 0 ${f(cx + r)},${f(cy)} V${f(cy - h)}`
+    : op === '∩'
+      ? `M${f(cx - r)},${f(cy + h)} V${f(cy)} A${f(r)},${f(r)} 0 0 1 ${f(cx + r)},${f(cy)} V${f(cy + h)}`
+      : `M${f(cx - r)},${f(cy - h)} L${f(cx + r)},${f(cy + h)}`; // ∖ : ce qu'on ôte
+  return `<rect x="${f(cx - s * 0.32)}" y="${f(cy - s * 0.45)}" width="${f(s * 0.64)}" height="${f(s * 0.9)}" fill="transparent" ${extra}/>` +
+    `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(Math.max(1.3, s * 0.08))}" stroke-linecap="round"/>`;
+}
+
 /** Un atome dessiné dans le carré (x, y, s). */
 export function atomSVG(a, x, y, s, extra = '') {
+  if (a in SET_COLORS || a === '0') return bagSVG(a, x, y, s, extra);
   const sw = Math.max(1, s * 0.07);
   const box = (attrs) => `<rect x="${f(x)}" y="${f(y)}" width="${f(s)}" height="${f(s)}" rx="${f(s * 0.06)}" ${attrs} ${extra}/>`;
   if (isVar(a)) {
@@ -75,15 +103,17 @@ export function emptySVG(s = 18, cls = 'glyph') {
  * morceaux. Rend { w, h, items } où items liste atomes et cadres avec leur chemin.
  */
 export function treeLayout(t, s, path = []) {
-  const pad = s * 0.24, gap = s * 0.2;
+  const pad = s * 0.24;
   if (!Array.isArray(t)) return { w: s, h: s, items: [{ kind: 'atom', a: t, x: 0, y: 0, path }] };
+  const op = t[2];
+  // Une opération nommée (∪, ∩) se dessine entre les deux morceaux.
+  const gap = op ? s * 0.72 : s * 0.2;
   const L = treeLayout(t[0], s, [...path, 0]), R = treeLayout(t[1], s, [...path, 1]);
   const h = Math.max(L.h, R.h) + 2 * pad, w = L.w + R.w + gap + 2 * pad;
   const shift = (lay, dx) => lay.items.map((it) => ({ ...it, x: it.x + dx, y: it.y + (h - lay.h) / 2 }));
-  return {
-    w, h,
-    items: [{ kind: 'frame', x: 0, y: 0, w, h, path }, ...shift(L, pad), ...shift(R, pad + L.w + gap)],
-  };
+  const items = [{ kind: 'frame', x: 0, y: 0, w, h, path, op }];
+  if (op) items.push({ kind: 'op', op, x: pad + L.w + gap / 2, y: h / 2, path });
+  return { w, h, items: [...items, ...shift(L, pad), ...shift(R, pad + L.w + gap)] };
 }
 
 export function frameSVG(it, s, extra = '') {
@@ -92,7 +122,7 @@ export function frameSVG(it, s, extra = '') {
 
 export function treeSVG(t, { s = 18, cls = 'glyph' } = {}) {
   const L = treeLayout(t, s);
-  const body = L.items.map((it) => (it.kind === 'frame' ? frameSVG(it, s) : atomSVG(it.a, it.x, it.y, s))).join('');
+  const body = L.items.map((it) => (it.kind === 'frame' ? frameSVG(it, s) : it.kind === 'op' ? opSVG(it.op, it.x, it.y, s) : atomSVG(it.a, it.x, it.y, s))).join('');
   return `<svg class="${cls}" width="${f(L.w + 2)}" height="${f(L.h + 2)}" viewBox="-1 -1 ${f(L.w + 2)} ${f(L.h + 2)}">${body}</svg>`;
 }
 
@@ -104,4 +134,41 @@ export function termSVG(t, mode, opts) {
 /** Une règle « gauche = droite ». */
 export function ruleSVG(rule, mode, opts = {}) {
   return `<span class="rule-eq">${termSVG(rule.lhs, mode, opts)}<span class="eq">=</span>${termSVG(rule.rhs, mode, opts)}</span>`;
+}
+
+// ----------------------------------------------------------- ensembles --
+
+/**
+ * Un ensemble : un sac arrondi qui contient ses carrés. Le contour prend la
+ * couleur de l'ensemble nommé (A rouge, B bleu, C jaune), sinon l'encre.
+ */
+export function setSVG(elems, { s = 16, name = null, cls = 'glyph' } = {}) {
+  const pad = s * 0.45, gap = s * 0.25;
+  const n = Math.max(elems.length, 1);
+  const w = 2 * pad + n * s + (n - 1) * gap, h = s + 2 * pad;
+  const stroke = name ? SET_COLORS[name] : INK;
+  let body = `<rect x="1" y="1" width="${f(w - 2)}" height="${f(h - 2)}" rx="${f(h * 0.42)}" fill="${PAPER}" stroke="${stroke}" stroke-width="${f(Math.max(1.5, s * 0.14))}"/>`;
+  if (!elems.length) {
+    body += `<path d="M${f(pad)},${f(h - pad)} L${f(pad + s)},${f(pad)}" stroke="${INK2}" stroke-width="${f(Math.max(1.2, s * 0.08))}"/>`;
+  } else {
+    body += elems.map((a, i) => atomSVG(a, pad + i * (s + gap), pad, s)).join('');
+  }
+  return `<svg class="${cls}" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}">${body}</svg>`;
+}
+
+/** Une petite grille de relation : lignes au départ, colonnes à l'arrivée. */
+export function gridSVG(rows, cols, cells, { s = 16, cls = 'glyph' } = {}) {
+  const on = new Set(cells), gap = s * 0.25, cs = s + gap;
+  const w = (cols.length + 1) * cs, h = (rows.length + 1) * cs;
+  let body = '';
+  cols.forEach((b, j) => { body += atomSVG(b, (j + 1) * cs, 0, s); });
+  rows.forEach((a, i) => {
+    body += atomSVG(a, 0, (i + 1) * cs, s);
+    cols.forEach((_, j) => {
+      const x = (j + 1) * cs, y = (i + 1) * cs, k = `${i},${j}`;
+      body += `<rect x="${f(x)}" y="${f(y)}" width="${f(s)}" height="${f(s)}" rx="${f(s * 0.15)}" fill="${PAPER}" stroke="${INK2}" stroke-width="1"/>`;
+      if (on.has(k)) body += `<circle cx="${f(x + s / 2)}" cy="${f(y + s / 2)}" r="${f(s * 0.26)}" fill="${INK}"/>`;
+    });
+  });
+  return `<svg class="${cls}" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}">${body}</svg>`;
 }

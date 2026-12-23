@@ -1,5 +1,5 @@
 // Sommaire, progression et navigation.
-import { LEVELS, LEVEL_BY_ID, BOOKS, NOTIONS } from './data/levels.js';
+import { LEVELS, LEVEL_BY_ID, PLAYABLE, BOOKS, NOTIONS } from './data/levels.js';
 import { LevelScreen, starsHTML, roman, KIND } from './game.js';
 import { COLORS, defsSVG } from './glyph.js';
 
@@ -17,10 +17,12 @@ const store = {
     this.solved[id] = Math.max(this.solved[id] || 0, stars);
     this.save();
   },
+  /** Chaque livre s'ouvre par sa première proposition ; les suivantes, une à une. */
   playable(level) {
     if (this.settings.unlockAll) return true;
-    const i = LEVELS.indexOf(level);
-    return i === 0 || LEVELS.slice(i - 1).some((l) => this.solved[l.id]);
+    const book = PLAYABLE.find((b) => b.n === level.book).levels;
+    const i = book.indexOf(level);
+    return i === 0 || book.slice(i - 1).some((l) => this.solved[l.id]);
   },
 };
 store.load();
@@ -37,16 +39,24 @@ const EMBLEM = `
   <rect x="104" y="104" width="44" height="44" fill="url(#hatch-r)" stroke="${COLORS.r}" stroke-width="3"/>
 </svg>`;
 
+function tile(level) {
+  const ok = store.playable(level), st = store.solved[level.id];
+  return `
+    <a class="tile ${level.kind} ${ok ? '' : 'locked'} ${st ? 'solved' : ''}" ${ok ? `href="#/p/${level.id}"` : ''}>
+      <span class="num">${roman(level.n)}</span>
+      <span class="kind">${KIND[level.kind]}</span>
+      <span class="txt">${level.title}</span>
+      ${st ? starsHTML(st) : ok ? '<span class="play">Jouer</span>' : '<span class="lock">Verrouillée</span>'}
+    </a>`;
+}
+
 function home() {
-  const tiles = LEVELS.map((level) => {
-    const ok = store.playable(level), st = store.solved[level.id];
+  const sections = PLAYABLE.map((b) => {
+    const done = b.levels.filter((l) => store.solved[l.id]).length;
     return `
-      <a class="tile ${level.kind} ${ok ? '' : 'locked'} ${st ? 'solved' : ''}" ${ok ? `href="#/p/${level.id}"` : ''}>
-        <span class="num">${roman(level.n)}</span>
-        <span class="kind">${KIND[level.kind]}</span>
-        <span class="txt">${level.title}</span>
-        ${st ? starsHTML(st) : ok ? '<span class="play">Jouer</span>' : '<span class="lock">Verrouillée</span>'}
-      </a>`;
+      <h2 id="livre-${b.n}">Livre ${b.n}. ${b.title}</h2>
+      <p class="legend">${done} / ${b.levels.length} · <span class="tile-mini problem"></span> problème <span class="tile-mini theorem"></span> théorème <span class="tile-mini impossible"></span> impossibilité</p>
+      <div class="tiles">${b.levels.map(tile).join('')}</div>`;
   }).join('');
   const books = BOOKS.map((b) => `
     <div class="tile admitted"><span class="num">Livre ${b.n}</span><span class="kind">${b.title}</span><span class="txt">${b.txt}</span><span class="lock">À venir</span></div>`).join('');
@@ -59,7 +69,7 @@ function home() {
         <p class="pre">Les premiers livres de l’</p>
         <h1>Algèbre</h1>
         <p class="sub">où l’on emploie des carrés et des couleurs<br>au lieu de lettres, pour la plus grande facilité des apprenants.</p>
-        <p class="after">Livre premier — Mots, lois et parenthèses</p>
+        <p class="after">${PLAYABLE.map((b) => `Livre ${b.n}, ${b.title.toLowerCase()}`).join(' · ')}</p>
         <div class="rule"><i style="background:${COLORS.r}"></i><i style="background:${COLORS.y}"></i><i style="background:${COLORS.b}"></i></div>
         <p class="intro">Quelques règles du jeu, les <b>axiomes</b>, disent quels morceaux d’une rangée de carrés on peut remplacer par quels autres. De là, on <b>déduit</b> : on transforme un mot en un autre, on démontre des lois valables pour n’importe quels éléments, et l’on prouve aussi qu’une forme <b>ne se déduit pas</b>. Chaque théorème démontré devient un outil pour la suite, jusqu’aux groupes, aux anneaux et aux algèbres.</p>
         <p class="progress">${done} / ${total} propositions démontrées</p>
@@ -69,9 +79,7 @@ function home() {
         </div>
       </header>
       <section class="toc">
-        <h2>Livre I. Mots, lois et parenthèses</h2>
-        <p class="legend"><span class="tile-mini problem"></span> problème <span class="tile-mini theorem"></span> théorème <span class="tile-mini impossible"></span> impossibilité</p>
-        <div class="tiles">${tiles}</div>
+        ${sections}
         <h2 class="later">Les livres suivants</h2>
         <div class="tiles">${books}</div>
         <label class="toggle teacher"><input type="checkbox" class="unlock-all" ${store.settings.unlockAll ? 'checked' : ''}> Mode enseignant : tout débloquer</label>
@@ -100,7 +108,7 @@ window.addEventListener('show-reference', reference);
 
 function route() {
   document.querySelectorAll('.modal').forEach((m) => m.remove());
-  const m = location.hash.match(/^#\/p\/(I\.\d+)$/);
+  const m = location.hash.match(/^#\/p\/([IVX]+\.\d+)$/);
   const level = m && LEVEL_BY_ID[m[1]];
   if (level && store.playable(level)) new LevelScreen(app, level, store);
   else home();
