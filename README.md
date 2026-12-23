@@ -18,6 +18,9 @@ hors ligne.
   **déduction** s’écrit au fur et à mesure.
 - Les **jokers** (carrés en pointillés marqués ●, ▲, ✚) valent n’importe quel
   élément : ils servent à énoncer des lois générales.
+- Quand un axiome lu dans un sens fait apparaître un joker qui ne vient pas du
+  morceau choisi (lire « ◻ = ●● » de gauche à droite, par exemple), c’est le
+  joueur qui dit ce qu’il vaut : un carré, ou un mot qu’il compose.
 - Une **loi de composition** se dessine par des **cadres** emboîtés ; une fois
   l’associativité démontrée, on écrit sans cadres.
 - Un **inverse** est dessiné hachuré ; le **neutre** est un carré blanc.
@@ -66,7 +69,7 @@ npm start          # ou : python3 -m http.server 8000
 
 | Fichier | Rôle |
 |---|---|
-| `js/term.js` | mots et arbres, filtrage avec jokers, réécriture, recherche de plus courte déduction |
+| `js/term.js` | mots et arbres, filtrage avec jokers, jokers libres, réécriture, recherche de plus courte déduction |
 | `js/glyph.js` | pictogrammes SVG (carrés, inverses hachurés, jokers, cadres) |
 | `js/game.js` | écran d’une proposition : planche, axiomes, déduction, démonstrations d’impossibilité |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |

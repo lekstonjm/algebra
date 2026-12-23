@@ -2,7 +2,7 @@
 // le but se déduit en exactement « par » coups, ou bien il est hors d'atteinte.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { W, T, inv, matchWord, applyRule, shortest, reachable, same } from '../js/term.js';
+import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues } from '../js/term.js';
 import { LEVELS } from '../js/data/levels.js';
 
 test('lecture des mots et des arbres', () => {
@@ -33,12 +33,28 @@ test('numérotation et identifiants', () => {
   assert.equal(new Set(LEVELS.map((l) => l.id)).size, LEVELS.length);
 });
 
+test('jokers libres : le joueur choisit leur valeur', () => {
+  const sq = { lhs: W('$x $x'), rhs: W('e') };
+  const [r] = applyRule(sq, W('r e b'), { i: 1, j: 2 }, 'word', { free: true });
+  assert.deepEqual(r.template, W('r $x $x b'));
+  assert.deepEqual(r.free, ['$x']);
+  assert.deepEqual(r.make({ $x: W('b r') }), W('r b r b r b'));
+  // Sans opts.free, ce résultat incomplet est écarté.
+  assert.equal(applyRule(sq, W('r e b'), { i: 1, j: 2 }, 'word').length, 0);
+  // Un joker inversé libre ne vaut qu'un carré.
+  const [g] = applyRule({ lhs: W('$x~ $x'), rhs: W('e') }, W('e'), { i: 0, j: 1 }, 'word', { free: true });
+  assert.deepEqual(g.atomic, ['$x']);
+  assert.deepEqual(g.make({ $x: ['r'] }), W('r~ r'));
+});
+
 for (const level of LEVELS) {
   test(`niveau ${level.id} : ${level.title}`, () => {
-    const d = shortest(level.start, level.goal, level.rules, level.mode, level.opts, { maxLen: 8, maxDepth: 8 });
+    // Le solveur essaie aussi, pour chaque joker libre, les mots courts du niveau.
+    const opts = { ...level.opts, fill: fillValues(level) };
+    const d = shortest(level.start, level.goal, level.rules, level.mode, opts, { maxLen: 8, maxDepth: 8 });
     if (level.kind === 'impossible') {
       assert.equal(d, null, 'le but ne doit pas être atteignable');
-      const all = reachable(level.start, level.rules, level.mode, level.opts, 7);
+      const all = reachable(level.start, level.rules, level.mode, opts, 7);
       assert.ok(all.length > 20);
       assert.ok(!all.some((t) => same(t, level.goal)));
       const inv = level.invariant;

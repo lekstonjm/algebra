@@ -1,7 +1,7 @@
 // Écran d'une proposition : planche à gauche (le terme), page à droite
 // (énoncé, axiomes, déduction).
-import { applyRule, same } from './term.js';
-import { atomSVG, frameSVG, wordLayout, treeLayout, termSVG, ruleSVG } from './glyph.js';
+import { applyRule, same, palette, key } from './term.js';
+import { atomSVG, frameSVG, wordLayout, treeLayout, termSVG, ruleSVG, wordSVG } from './glyph.js';
 import { LEVELS } from './data/levels.js';
 
 const ROMAN_DIGITS = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -272,14 +272,68 @@ export class LevelScreen {
       shake(btn);
       return;
     }
-    const res = applyRule(rule, this.term, sel, L.mode, L.opts);
+    const res = applyRule(rule, this.term, sel, L.mode, { ...L.opts, free: true });
     if (!res.length) {
       this.say('Cet axiome ne s’applique pas au morceau choisi.');
       shake(btn);
       return;
     }
-    if (res.length === 1) this.commit(res[0].term, rule, sel);
-    else this.choose(res, (r) => this.commit(r.term, rule, sel));
+    // Un résultat avec des jokers libres demande d'abord leur valeur.
+    const go = (r) => (r.term ? this.commit(r.term, rule, sel) : this.pickJokers(r, (t) => this.commit(t, rule, sel)));
+    if (res.length === 1) go(res[0]);
+    else this.choose(res, go);
+  }
+
+  /**
+   * Le joueur dit ce que vaut chaque joker libre : un carré de la palette,
+   * un mot composé de plusieurs carrés, ou (dans les cadres) un morceau du terme.
+   */
+  pickJokers(r, done, vals = {}) {
+    const L = this.level;
+    const v = r.free.find((x) => !(x in vals));
+    if (!v) { done(r.make(vals)); return; }
+    const single = L.mode === 'tree' || r.atomic.includes(v);
+    let cur = [];
+    // Dans les cadres, on peut aussi prendre un morceau entier du terme.
+    const pieces = L.mode === 'tree' ? subtrees(this.term).filter((t) => Array.isArray(t)) : [];
+    const items = [...palette(L).map((a) => ({ val: L.mode === 'tree' ? a : [a], glyph: wordSVG([a], { s: 30 }) })),
+      ...pieces.map((t) => ({ val: t, glyph: termSVG(t, 'tree', { s: 16 }) }))];
+    const m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = `<div class="modal-box joker-box">
+      <h2>Que vaut ${wordSVG([v], { s: 30 })} ?</h2>
+      <p class="small">${single
+        ? (L.mode === 'tree' ? 'Ce joker apparaît sans venir du morceau choisi : choisis un carré, ou un cadre déjà présent.' : 'Ce joker apparaît sans venir du morceau choisi : choisis le carré qu’il vaut.')
+        : 'Ce joker apparaît sans venir du morceau choisi : compose ce qu’il vaut avec les carrés ci-dessous (au moins un).'}</p>
+      <div class="jk-preview"></div>
+      <div class="choices jk-palette">${items.map((it, i) => `<button class="choice" data-p="${i}">${it.glyph}</button>`).join('')}</div>
+      <div class="actions">
+        ${single ? '' : '<button class="btn jk-back">Effacer</button><button class="btn primary jk-ok" disabled>Valider</button>'}
+        <button class="btn close">Annuler</button>
+      </div></div>`;
+    const preview = () => {
+      const t = cur.length ? r.make({ ...vals, [v]: cur }) : r.make(vals);
+      m.querySelector('.jk-preview').innerHTML = `<span class="small">Le terme deviendra :</span> ${termSVG(t, L.mode, { s: 24 })}`;
+      const ok = m.querySelector('.jk-ok');
+      if (ok) ok.disabled = !cur.length;
+    };
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-p]');
+      if (b) {
+        const it = items[+b.dataset.p];
+        if (single) { m.remove(); this.pickJokers(r, done, { ...vals, [v]: it.val }); return; }
+        cur = [...cur, ...it.val];
+        preview();
+      } else if (e.target.closest('.jk-back')) {
+        cur = cur.slice(0, -1);
+        preview();
+      } else if (e.target.closest('.jk-ok') && cur.length) {
+        m.remove();
+        this.pickJokers(r, done, { ...vals, [v]: cur });
+      } else if (e.target === m || e.target.classList.contains('close')) m.remove();
+    });
+    document.body.appendChild(m);
+    preview();
   }
 
   /** Plusieurs lectures possibles : on montre les résultats. */
@@ -288,7 +342,9 @@ export class LevelScreen {
     const m = document.createElement('div');
     m.className = 'modal';
     m.innerHTML = `<div class="modal-box"><h2>Plusieurs lectures</h2><p>L’axiome s’applique de plusieurs façons. Laquelle veux-tu ?</p>
-      <div class="choices">${res.map((r, i) => `<button class="choice" data-k="${i}">${termSVG(r.term, L.mode, { s: 22 })}</button>`).join('')}</div>
+      <div class="choices">${res.map((r, i) => `<button class="choice" data-k="${i}">${r.term
+        ? termSVG(r.term, L.mode, { s: 22 })
+        : `${termSVG(r.template, L.mode, { s: 22 })}<span class="small">joker à choisir</span>`}</button>`).join('')}</div>
       <div class="actions"><button class="btn close">Annuler</button></div></div>`;
     m.addEventListener('click', (e) => {
       const b = e.target.closest('[data-k]');
@@ -412,6 +468,13 @@ export class LevelScreen {
     this.$('.work').appendChild(box);
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+}
+
+/** Les sous-termes distincts d'un arbre. */
+function subtrees(t, out = new Map()) {
+  out.set(key(t), t);
+  if (Array.isArray(t)) { subtrees(t[0], out); subtrees(t[1], out); }
+  return [...out.values()];
 }
 
 function shake(el) {

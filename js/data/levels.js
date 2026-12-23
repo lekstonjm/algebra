@@ -307,16 +307,16 @@ export const LEVELS = [
   {
     id: 'I.11', kind: 'theorem', mode: 'word', opts: { atomic: true },
     title: 'Simplifier',
-    enunc: `Dans un groupe, supposons que ${w('r b')} = ${w('r y')} (hypothèse). Montrer qu’alors ${w('b')} = ${w('y')} : on peut <b>simplifier</b> par ${w('r')} à gauche.`,
+    enunc: `Dans un groupe, supposons que ${w('r b')} = ${w('r y')} (hypothèse). Montrer qu’alors ${w('b')} = ${w('y')} : on peut <b>simplifier</b> par ${w('r')} à gauche. Quand un axiome fait apparaître un joker qui ne vient pas du morceau choisi, c’est toi qui dis ce qu’il vaut.`,
     rules: [
       { id: 'H', name: 'Hypothèse', lhs: W('r b'), rhs: W('r y') },
-      { id: 'I2', name: 'Inverse à gauche', lhs: W('r~ r'), rhs: W('e') },
+      { id: 'I2', name: 'Inverse à gauche', lhs: W('$x~ $x'), rhs: W('e') },
       { id: 'N1', name: 'Neutre à gauche', lhs: W('e $x'), rhs: W('$x') },
     ],
     start: W('b'), goal: W('y'), par: 5,
     hints: [
       `L’hypothèse parle de ${w('r b')} : il faut faire apparaître un ${w('r')} devant ${w('b')}.`,
-      `${w('b')} = ${w('e b')}, et ${w('e')} = ${w('r~ r')}.`,
+      `${w('b')} = ${w('e b')}. Puis lis l’inverse à gauche de droite à gauche sur ${w('e')} : le jeu te demande ce que vaut ${w('$x')}, réponds ${w('r')}.`,
       'Après l’hypothèse, refais le chemin à l’envers.',
     ],
     after: 'Dans un groupe, on simplifie toujours : si deux produits sont égaux et commencent par le même élément, le reste est égal. Une table de groupe ne contient donc jamais deux fois la même couleur sur une ligne.',
@@ -327,7 +327,7 @@ export const LEVELS = [
     enunc: `Dans un groupe, supposons que ${w('r r')} = ${w('r')} (hypothèse). Montrer qu’alors ${w('r')} = ${w('e')} : le seul élément égal à son carré est le neutre.`,
     rules: [
       { id: 'H', name: 'Hypothèse', lhs: W('r r'), rhs: W('r') },
-      { id: 'I1', name: 'Inverse à droite', lhs: W('r r~'), rhs: W('e') },
+      { id: 'I1', name: 'Inverse à droite', lhs: W('$x $x~'), rhs: W('e') },
       { id: 'N2', name: 'Neutre à droite', lhs: W('$x e'), rhs: W('$x') },
     ],
     start: W('r'), goal: W('e'), par: 4,
@@ -340,19 +340,17 @@ export const LEVELS = [
   {
     id: 'I.13', kind: 'theorem', mode: 'word',
     title: 'Quand tout carré est neutre',
-    enunc: `Dans un groupe, supposons que tout élément composé avec lui-même donne le neutre : ${w('r r')} = ${w('e')}, ${w('b b')} = ${w('e')}, et aussi ${w('r b r b')} = ${w('e')}. Montrer qu’alors ${w('r b')} = ${w('b r')} : le groupe est <b>commutatif</b>.`,
+    enunc: `Dans un groupe, supposons que tout élément composé avec lui-même donne le neutre : ${w('$x $x')} = ${w('e')}, quel que soit ${w('$x')}, qu’il soit un carré ou un mot entier. Montrer qu’alors ${w('r b')} = ${w('b r')} : le groupe est <b>commutatif</b>.`,
     rules: [
-      { id: 'Sr', name: 'Carré rouge', lhs: W('r r'), rhs: W('e') },
-      { id: 'Sb', name: 'Carré bleu', lhs: W('b b'), rhs: W('e') },
-      { id: 'Sp', name: 'Carré du produit', lhs: W('r b r b'), rhs: W('e') },
+      { id: 'Sq', name: 'Tout carré est neutre', lhs: W('$x $x'), rhs: W('e') },
       { id: 'N1', name: 'Neutre à gauche', lhs: W('e $x'), rhs: W('$x') },
       { id: 'N2', name: 'Neutre à droite', lhs: W('$x e'), rhs: W('$x') },
     ],
     start: W('r b'), goal: W('b r'), par: 6,
     hints: [
-      `Le but commence par ${w('b')} : fais apparaître ${w('e')} devant le mot, puis change-le en ${w('b b')}.`,
+      `Le but commence par ${w('b')} : fais apparaître ${w('e')} devant le mot, puis change-le en ${w('$x $x')} en répondant ${w('b')} pour le joker.`,
       `Glisse un autre ${w('e')} entre les deux ${w('b')} et change-le en ${w('r r')} : un ${w('r b r b')} apparaît.`,
-      `${w('r b r b')} = ${w('e')}, et un neutre au bout du mot disparaît.`,
+      `${w('r b r b')}, c’est ${w('$x $x')} avec ${w('$x')} = ${w('r b')} : il vaut ${w('e')}. Un neutre au bout du mot disparaît.`,
     ],
     after: 'C’est le dernier théorème du Livre I. Avec quelques axiomes et beaucoup de remplacements, on a démontré une propriété de <b>tous</b> les groupes où chaque carré est neutre. Le Livre II ouvrira les ensembles.',
   },

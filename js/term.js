@@ -62,10 +62,12 @@ export function* matchWord(pat, w, opts = {}, env = {}, i = 0, j = 0) {
   }
 }
 
+/** Remplace les jokers connus ; un joker sans valeur reste tel quel. */
 function instWord(pat, env) {
   return pat.flatMap((p) => {
     if (!isVar(p)) return [p];
     const val = env[base(p)];
+    if (!val) return [p];
     return isInv(p) ? [inv(val[0])] : val;
   });
 }
@@ -84,7 +86,7 @@ export function matchTree(p, t, env = {}) {
 }
 
 function instTree(p, env) {
-  if (isVar(p)) return env[p];
+  if (isVar(p)) return env[p] ?? p;
   if (typeof p === 'string') return p;
   return [instTree(p[0], env), instTree(p[1], env)];
 }
@@ -109,24 +111,39 @@ const varsOf = (t) => (Array.isArray(t) ? t.flatMap(varsOf) : isVar(t) ? [base(t
  * Applique une règle (dans un sens ou dans l'autre) au morceau choisi.
  * mode 'word' : sel = { i, j } (morceau w[i..j[, éventuellement vide) ;
  * mode 'tree' : sel = { path } (chemin d'un nœud).
- * Rend la liste des résultats possibles, sans doublon.
+ *
+ * Rend la liste des résultats possibles, sans doublon. Un résultat complet
+ * est { term, dir }. Quand le côté d'arrivée contient un joker absent du
+ * morceau (lire « ◻ = ●● » de gauche à droite, par exemple), c'est au joueur
+ * de dire ce qu'il vaut : avec opts.free, le résultat est alors
+ * { template, dir, free, atomic, make(values) }, où template montre encore
+ * les jokers libres, free les nomme, atomic dit lesquels ne valent qu'un
+ * carré, et make({ $x: valeur }) construit le terme.
  */
 export function applyRule(rule, term, sel, mode, opts = {}) {
   const out = new Map();
   for (const [from, to, dir] of [[rule.lhs, rule.rhs, 1], [rule.rhs, rule.lhs, -1]]) {
-    const need = varsOf(to);
-    if (mode === 'word') {
-      const sub = term.slice(sel.i, sel.j);
-      for (const env of matchWord(from, sub, opts)) {
-        if (!need.every((v) => v in env)) continue;
-        const r = [...term.slice(0, sel.i), ...instWord(to, env), ...term.slice(sel.j)];
+    const need = [...new Set(varsOf(to))];
+    const envs = mode === 'word'
+      ? [...matchWord(from, term.slice(sel.i, sel.j), opts)]
+      : [matchTree(from, getAt(term, sel.path))].filter(Boolean);
+    for (const env of envs) {
+      const build = (e) => (mode === 'word'
+        ? [...term.slice(0, sel.i), ...instWord(to, e), ...term.slice(sel.j)]
+        : setAt(term, sel.path, instTree(to, e)));
+      const free = need.filter((v) => !(v in env));
+      if (!free.length) {
+        const r = build(env);
         if (!same(r, term) && !out.has(key(r))) out.set(key(r), { term: r, dir });
+        continue;
       }
-    } else {
-      const env = matchTree(from, getAt(term, sel.path));
-      if (!env || !need.every((v) => v in env)) continue;
-      const r = setAt(term, sel.path, instTree(to, env));
-      if (!same(r, term) && !out.has(key(r))) out.set(key(r), { term: r, dir });
+      if (!opts.free) continue;
+      const template = build(env);
+      const k = 'libre:' + key(template);
+      if (out.has(k)) continue;
+      // Un joker inversé ($x~) ne vaut qu'un carré, comme dans le filtrage.
+      const atomic = free.filter((v) => opts.atomic || JSON.stringify(to).includes(`"${v}~"`));
+      out.set(k, { template, dir, free, atomic, make: (vals) => build({ ...env, ...vals }) });
     }
   }
   return [...out.values()];
@@ -148,15 +165,65 @@ export function selections(term, mode) {
   return s;
 }
 
-/** Tous les termes atteignables en un coup. */
+/**
+ * Tous les termes atteignables en un coup. Avec opts.fill (liste de valeurs
+ * candidates pour un joker libre), on essaie aussi chacune d'elles.
+ */
 export function neighbours(term, rules, mode, opts = {}) {
   const out = new Map();
+  const o = opts.fill ? { ...opts, free: true } : opts;
   for (const sel of selections(term, mode)) {
     for (const rule of rules) {
-      for (const r of applyRule(rule, term, sel, mode, opts)) out.set(key(r.term), r.term);
+      for (const r of applyRule(rule, term, sel, mode, o)) {
+        if (r.term) { out.set(key(r.term), r.term); continue; }
+        for (const vals of fillings(r, opts.fill, mode)) {
+          const t = r.make(vals);
+          if (!same(t, term)) out.set(key(t), t);
+        }
+      }
     }
   }
   return [...out.values()];
+}
+
+/** Toutes les façons de donner une valeur candidate à chaque joker libre. */
+function* fillings(r, fill, mode, i = 0, vals = {}) {
+  if (i === r.free.length) { yield vals; return; }
+  const v = r.free[i];
+  for (const c of fill) {
+    if (mode === 'word' && r.atomic.includes(v) && c.length !== 1) continue;
+    yield* fillings(r, fill, mode, i + 1, { ...vals, [v]: c });
+  }
+}
+
+/** Les carrés d'un niveau : ceux de son départ, de son but et de ses axiomes. */
+export function palette(level) {
+  const atoms = new Set();
+  const walk = (t) => {
+    if (Array.isArray(t)) t.forEach(walk);
+    else if (!isVar(t)) atoms.add(t);
+  };
+  [level.start, level.goal, ...level.rules.flatMap((r) => [r.lhs, r.rhs])].forEach(walk);
+  // Avec des jokers inversés, les inverses des couleurs sont aussi permis.
+  if (JSON.stringify(level.rules).includes('~"')) {
+    for (const a of [...atoms]) if (!['e', 'f'].includes(base(a))) atoms.add(inv(a));
+  }
+  return [...atoms].sort((a, b) => order(a) - order(b));
+}
+const ORDER = ['r', 'y', 'b', 'k', 'e', 'f'];
+const order = (a) => ORDER.indexOf(base(a)) * 2 + (isInv(a) ? 1 : 0);
+
+/** Valeurs candidates d'un joker pour le solveur : les mots courts du niveau. */
+export function fillValues(level, maxLen = 2) {
+  const atoms = palette(level);
+  if (level.mode === 'tree') return atoms;
+  const out = [];
+  let layer = [[]];
+  for (let n = 1; n <= (level.opts?.atomic ? 1 : maxLen); n++) {
+    layer = layer.flatMap((w) => atoms.map((a) => [...w, a]));
+    out.push(...layer);
+  }
+  return out;
 }
 
 /** Plus courte déduction (en coups) de start à goal, ou null si introuvable dans les bornes. */
