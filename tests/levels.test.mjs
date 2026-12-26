@@ -6,6 +6,7 @@ import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues 
 import { LEVELS, PLAYABLE } from '../js/data/levels.js';
 import { shortestBuild, closure, SET_OPS, canon, sameSet } from '../js/sets.js';
 import { check, findSolution, cell } from '../js/grid.js';
+import { solveFill, checkFill, allPicks, neutralOf } from '../js/cayley.js';
 
 test('lecture des mots et des arbres', () => {
   assert.deepEqual(W(' r  b~ '), ['r', 'b~']);
@@ -91,6 +92,24 @@ for (const level of LEVELS) {
       return;
     }
 
+    if (level.mode === 'table') {
+      const sols = solveFill(level, 2);
+      if (imp) { assert.equal(sols.length, 0, 'aucune table ne doit convenir'); return; }
+      assert.equal(sols.length, 1, 'la table se complète d’une seule façon');
+      const blanks = level.fill.given.join(' ').split(/\s+/).filter((c) => c === '.').length;
+      assert.equal(blanks, level.par);
+      return;
+    }
+
+    if (level.mode === 'pick') {
+      const good = allPicks(level).filter((c) => level.ok(c));
+      if (imp) { assert.equal(good.length, 0, 'aucun choix ne doit convenir'); return; }
+      assert.ok(good.length > 0, 'un choix convient');
+      assert.ok(good.length < allPicks(level).length, 'tous les choix ne conviennent pas');
+      for (const c of allPicks(level)) assert.equal(typeof (level.ok(c) ? level.yes(c) : level.why(c)), 'string');
+      return;
+    }
+
     if (level.mode === 'grid') {
       const sol = findSolution(level);
       if (imp) { assert.equal(sol, null, 'aucune grille ne doit convenir'); return; }
@@ -130,4 +149,20 @@ test('la bijection de II.9 est unique', () => {
   };
   perm(0, new Set(), []);
   assert.equal(n, 1);
+});
+
+test('tables de Cayley', () => {
+  const t = T('(r y) b');
+  const rule = LEVELS.find((l) => l.id === 'III.1').rules[0];
+  const [r] = applyRule(rule, t, { path: [0] }, 'tree');
+  assert.deepEqual(r.term, ['b', 'b']);
+  // À l'envers, un carré redevient chacun des cadres qui le donnent.
+  assert.equal(applyRule(rule, 'b', { path: [] }, 'tree').length, 3);
+  const L7 = LEVELS.find((l) => l.id === 'III.7');
+  assert.equal(neutralOf(L7.law), 'b');
+  assert.equal(neutralOf(LEVELS.find((l) => l.id === 'III.9').law), null);
+  const L4 = LEVELS.find((l) => l.id === 'III.4');
+  const rows = L4.fill.given.map((r) => r.split(' '));
+  rows[1][0] = 'r';
+  assert.ok(checkFill(L4, rows).issues.length, 'une case non symétrique est signalée');
 });

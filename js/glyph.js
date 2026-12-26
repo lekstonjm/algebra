@@ -172,3 +172,25 @@ export function gridSVG(rows, cols, cells, { s = 16, cls = 'glyph' } = {}) {
   });
   return `<svg class="${cls}" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}">${body}</svg>`;
 }
+
+// ------------------------------------------------------ tables de Cayley --
+
+/**
+ * Une table de Cayley : en-têtes en haut et à gauche, et dans la case
+ * (ligne x, colonne y) le carré x⋆y. Une case vide (« . ») reste blanche.
+ */
+export function cayleySVG(elems, rows, { s = 16, cls = 'glyph' } = {}) {
+  const gap = s * 0.22, cs = s + gap, n = elems.length;
+  const w = (n + 1) * cs + gap, h = w;
+  let body = `<path d="M${f(cs - gap / 2)},0 V${f(h)} M0,${f(cs - gap / 2)} H${f(w)}" stroke="${INK}" stroke-width="1.2" opacity=".5"/>`;
+  elems.forEach((a, k) => {
+    body += atomSVG(a, (k + 1) * cs + gap / 2, 0, s) + atomSVG(a, 0, (k + 1) * cs + gap / 2, s);
+  });
+  rows.forEach((r, i) => r.forEach((c, j) => {
+    const x = (j + 1) * cs + gap / 2, y = (i + 1) * cs + gap / 2;
+    body += c === '.'
+      ? `<rect x="${f(x)}" y="${f(y)}" width="${f(s)}" height="${f(s)}" rx="${f(s * 0.15)}" fill="${PAPER}" stroke="${INK2}" stroke-width="1" stroke-dasharray="2 2"/>`
+      : atomSVG(c, x, y, s);
+  }));
+  return `<svg class="${cls}" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}">${body}</svg>`;
+}

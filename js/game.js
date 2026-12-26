@@ -3,14 +3,16 @@
 import { applyRule, same, palette, key } from './term.js';
 import { atomSVG, frameSVG, opSVG, wordLayout, treeLayout, termSVG, ruleSVG, wordSVG } from './glyph.js';
 import { LEVELS } from './data/levels.js';
-import { SetsPlay, GridPlay } from './play.js';
-import { setSVG as bagSVG } from './glyph.js';
+import { SetsPlay, GridPlay, PickPlay, TablePlay } from './play.js';
+import { setSVG as bagSVG, cayleySVG } from './glyph.js';
 
 const GRID_GOALS = { map: 'une application', injective: 'une injection', surjective: 'une surjection', bijective: 'une bijection', equal: 'la grille demandée' };
 
 /** Ce qu'il faut obtenir, dessiné dans la barre d'outils. */
 function goalHTML(L) {
   if (L.mode === 'sets') return bagSVG(L.goal, { s: 18 });
+  if (L.mode === 'pick') return `<span class="goal-word">${{ element: 'un élément', cell: 'une case', triple: 'trois éléments' }[L.pick]}</span>`;
+  if (L.mode === 'table') return `<span class="goal-word">${L.kind === 'impossible' ? 'la table, si l’on peut' : 'la table complète'}</span>`;
   if (L.mode === 'grid') return `<span class="goal-word">${L.grid.short || GRID_GOALS[L.grid.goal]}</span>`;
   return termSVG(L.goal, L.mode, { s: 22 });
 }
@@ -213,7 +215,7 @@ export class LevelScreen {
               <button class="btn hint-btn">Indice</button>
               ${L.kind === 'impossible' ? '<button class="btn primary impossible-btn">C’est impossible !</button>' : ''}
             </div>
-            <div class="deriv" ${L.mode === 'grid' ? 'hidden' : ''}><h3>${L.mode === 'sets' ? 'Constructions' : 'Déduction'}</h3><ol class="chain"></ol></div>
+            <div class="deriv" ${['grid', 'pick', 'table'].includes(L.mode) ? 'hidden' : ''}><h3>${L.mode === 'sets' ? 'Constructions' : 'Déduction'}</h3><ol class="chain"></ol></div>
             <div class="work"></div>
           </aside>
         </main>
@@ -227,7 +229,7 @@ export class LevelScreen {
     this.hintIdx = 0;
     if (!rewrite) {
       // Ensembles et grilles : une mécanique à part, qui gère planche et panneau.
-      this.ctl = new (L.mode === 'sets' ? SetsPlay : GridPlay)(this);
+      this.ctl = new ({ sets: SetsPlay, grid: GridPlay, pick: PickPlay, table: TablePlay }[L.mode])(this);
       return;
     }
     this.board = new Board(this.$('.board-wrap'), L.mode, (sel) => this.onSelect(sel));
@@ -241,7 +243,7 @@ export class LevelScreen {
     cards.innerHTML = L.rules.map((r) => `
       <button class="card" data-rule="${r.id}" title="Appliquer au morceau choisi">
         <span class="card-name">${r.name}</span>
-        ${ruleSVG(r, L.mode, { s: 20 })}
+        ${r.table ? cayleySVG(r.table.elems, r.table.rows, { s: 18 }) : ruleSVG(r, L.mode, { s: 20 })}
       </button>`).join('');
     cards.querySelectorAll('[data-rule]').forEach((b) => b.addEventListener('click', () => this.apply(b)));
   }

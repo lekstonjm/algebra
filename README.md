@@ -85,7 +85,36 @@ Trois mécaniques nouvelles :
 Chaque livre s’ouvre par sa première proposition ; les suivantes se débloquent
 une à une.
 
-Livres prévus : lois de composition (tables de Cayley), groupes, sous-groupes
+## Livre III (jouable) : lois de composition
+
+Une loi se donne par sa **table de Cayley** : la case de la ligne x et de la
+colonne y contient x⋆y. Trois mécaniques :
+
+- **calculer** (`mode: 'tree'`, règle `{ table }`) : la table sert d’axiome ;
+  un cadre de deux carrés vaut la case de la table, et, à l’envers, un carré
+  redevient l’un des cadres qui le donnent ;
+- **désigner** (`mode: 'pick'`) : toucher dans la table un élément, une case
+  ou trois éléments x, y, z ; sert aux contre-exemples, au neutre, à l’inverse ;
+- **compléter** (`mode: 'table'`) : remplir les cases vides pour que la table
+  soit commutative, ou soit un carré latin avec un neutre donné.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I | Lire une table | problème |
+| II | Une loi qui sort de l’ensemble | problème |
+| III | L’ordre compte (contre-exemple de commutativité) | problème |
+| IV | Rendre une loi commutative | problème |
+| V | Pierre, feuille, ciseaux (non associative) | problème |
+| VI | Un cas d’associativité | théorème |
+| VII | Trouver le neutre | problème |
+| VIII | Neutre d’un seul côté | théorème |
+| IX | Une loi sans neutre | impossibilité |
+| X | Une table de groupe (trois éléments) | problème |
+| XI | Le carré latin (quatre éléments) | problème |
+| XII | L’inverse | problème |
+| XIII | Un carré qui ne change rien | impossibilité |
+
+Livres prévus : groupes, sous-groupes
 et Lagrange, morphismes et quotients, anneaux, corps, lois externes, algèbres.
 
 ## Jouer en local
@@ -102,10 +131,11 @@ npm start          # ou : python3 -m http.server 8000
 | `js/term.js` | mots et arbres, filtrage avec jokers, jokers libres, réécriture, recherche de plus courte déduction |
 | `js/glyph.js` | pictogrammes SVG (carrés, inverses hachurés, jokers, cadres) |
 | `js/game.js` | écran d’une proposition : planche, axiomes, déduction, démonstrations d’impossibilité |
-| `js/play.js` | les mécaniques « ensembles » et « grilles » du Livre II |
+| `js/play.js` | les mécaniques qui ne sont pas de la réécriture : ensembles, grilles (Livre II), tables (Livre III) |
+| `js/cayley.js` | tables de Cayley : neutre, associativité, vérification et complétion des tables |
 | `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js`, `js/data/book2.js` | **les niveaux** (données), les livres et les notions |
+| `js/data/levels.js`, `js/data/book2.js`, `js/data/book3.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

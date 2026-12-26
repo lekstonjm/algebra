@@ -136,6 +136,7 @@ const varsOf = (t) => (Array.isArray(t) ? t.slice(0, 2).flatMap(varsOf) : isVar(
  * carré, et make({ $x: valeur }) construit le terme.
  */
 export function applyRule(rule, term, sel, mode, opts = {}) {
+  if (rule.table) return applyTable(rule.table, term, sel);
   const out = new Map();
   for (const [from, to, dir] of [[rule.lhs, rule.rhs, 1], [rule.rhs, rule.lhs, -1]]) {
     const need = [...new Set(varsOf(to))];
@@ -162,6 +163,40 @@ export function applyRule(rule, term, sel, mode, opts = {}) {
     }
   }
   return [...out.values()];
+}
+
+// ------------------------------------------------------ tables de Cayley --
+
+/**
+ * Une table de Cayley : elems et une ligne par élément, « r y b » donnant
+ * x⋆r, x⋆y, x⋆b. Rend l'objet { elems, at(x, y) }. Un « . » marque une case vide.
+ */
+export function makeTable(elems, rows) {
+  const E = typeof elems === 'string' ? W(elems) : elems;
+  const R = rows.map((r) => (typeof r === 'string' ? W(r) : r));
+  const idx = Object.fromEntries(E.map((a, i) => [a, i]));
+  return {
+    elems: E, rows: R,
+    at: (x, y) => (x in idx && y in idx ? R[idx[x]][idx[y]] : undefined),
+  };
+}
+
+/**
+ * La table lue comme un axiome, dans les cadres : un cadre de deux carrés se
+ * remplace par la case de la table ; lu à l'envers, un carré se remplace par
+ * n'importe quel cadre dont la table donne ce carré.
+ */
+function applyTable(table, term, sel) {
+  const node = getAt(term, sel.path), out = [];
+  if (Array.isArray(node) && !Array.isArray(node[0]) && !Array.isArray(node[1])) {
+    const c = table.at(node[0], node[1]);
+    if (c && c !== '.') out.push({ term: setAt(term, sel.path, c), dir: 1 });
+  } else if (typeof node === 'string') {
+    for (const x of table.elems) for (const y of table.elems) {
+      if (table.at(x, y) === node) out.push({ term: setAt(term, sel.path, [x, y]), dir: -1 });
+    }
+  }
+  return out;
 }
 
 /** Tous les morceaux qu'on peut choisir dans un terme. */
@@ -218,7 +253,7 @@ export function palette(level) {
     if (Array.isArray(t)) t.slice(0, 2).forEach(walk);
     else if (!isVar(t) && !OPS.includes(t)) atoms.add(t);
   };
-  [level.start, level.goal, ...level.rules.flatMap((r) => [r.lhs, r.rhs])].forEach(walk);
+  [level.start, level.goal, ...level.rules.flatMap((r) => (r.table ? r.table.elems : [r.lhs, r.rhs]))].forEach(walk);
   // Avec des jokers inversés, les inverses des couleurs sont aussi permis.
   if (JSON.stringify(level.rules).includes('~"')) {
     for (const a of [...atoms]) if (!['e', 'f'].includes(base(a))) atoms.add(inv(a));

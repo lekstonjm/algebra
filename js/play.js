@@ -2,7 +2,8 @@
 //  - SetsPlay : construire un ensemble avec ∪, ∩ et ∖ ;
 //  - GridPlay : cocher la grille d'une relation entre deux ensembles.
 // Chacune reçoit l'écran (LevelScreen) et s'occupe de la planche et du panneau.
-import { atomSVG, setSVG, treeSVG, opSVG, SET_COLORS } from './glyph.js';
+import { atomSVG, setSVG, treeSVG, opSVG, wordSVG, cayleySVG, SET_COLORS } from './glyph.js';
+import { checkFill } from './cayley.js';
 import { SET_OPS, givenSets, sameSet } from './sets.js';
 import { check, cell, GOALS } from './grid.js';
 
@@ -252,5 +253,225 @@ export class GridPlay {
     const n = this.moves, par = this.L.par;
     this.screen.say('La grille convient !');
     this.screen.finish(starsFor(n, par), `${n} case${n > 1 ? 's' : ''} touchée${n > 1 ? 's' : ''} ; il en faut ${par}.`);
+  }
+}
+
+// ------------------------------------------------------ tables de Cayley --
+
+const TS = 56, TG = 12, TC = TS + TG;
+
+/** Dessine une table : en-têtes (data-h), cases (data-cell), ce que dit cls(i, j). */
+function tableBoard(elems, rows, { cls = () => '', head = () => '' } = {}) {
+  let out = '';
+  elems.forEach((a, k) => {
+    out += `<g data-h="${a}" class="thead ${head(a)}">${atomSVG(a, (k + 1) * TC, 0, TS)}</g>`;
+    out += `<g data-h="${a}" class="thead ${head(a)}">${atomSVG(a, 0, (k + 1) * TC, TS)}</g>`;
+  });
+  rows.forEach((r, i) => r.forEach((c, j) => {
+    const x = (j + 1) * TC, y = (i + 1) * TC;
+    out += `<g data-cell="${cell(i, j)}" class="tcell ${cls(i, j)}">` + (c === '.'
+      ? `<rect class="blank" x="${x}" y="${y}" width="${TS}" height="${TS}" rx="8"/>`
+      : `<rect class="halo" x="${x - 4}" y="${y - 4}" width="${TS + 8}" height="${TS + 8}" rx="10"/>${atomSVG(c, x, y, TS)}`) + '</g>';
+  }));
+  const W = (elems.length + 1) * TC;
+  out += `<path d="M${TC - TG / 2},${-TG / 2} V${W - TG / 2} M${-TG / 2},${TC - TG / 2} H${W - TG / 2}" stroke="${INK}" stroke-width="2" opacity=".35"/>`;
+  return { out, W };
+}
+
+/** Désigner dans une table un élément, une case ou trois éléments. */
+export class PickPlay {
+  constructor(screen) {
+    this.screen = screen;
+    this.L = screen.level;
+    this.law = this.L.law;
+    this.wrap = screen.$('.board-wrap');
+    this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
+    this.svg = this.wrap.firstChild;
+    this.svg.addEventListener('click', (e) => this.tap(e));
+    screen.$('.cards').innerHTML = `<p class="goal-text">La case de la ligne x et de la colonne y contient x⋆y.</p>`;
+    this.reset();
+  }
+
+  get tells() {
+    return { element: 'Touche un en-tête, en haut ou à gauche.', cell: 'Touche une case de la table.', triple: 'Touche trois en-têtes, dans l’ordre : x, puis y, puis z.' }[this.L.pick];
+  }
+
+  reset() {
+    this.picked = [];
+    this.tries = 0;
+    this.locked = false;
+    this.render();
+    this.update();
+    this.screen.say(this.tells);
+  }
+
+  act(a) {
+    if (this.locked) return;
+    if (a === 'reset') this.reset();
+    else if (a === 'undo' && this.picked.length) { this.picked.pop(); this.render(); }
+  }
+
+  tap(e) {
+    if (this.locked) return;
+    const { pick } = this.L, E = this.law.elems;
+    let choice;
+    if (pick === 'cell') {
+      const c = e.target.closest('[data-cell]');
+      if (!c) return;
+      const [i, j] = c.dataset.cell.split(',').map(Number);
+      choice = [E[i], E[j]];
+      this.picked = choice;
+    } else {
+      const h = e.target.closest('[data-h]');
+      if (!h) return;
+      this.picked = pick === 'element' ? [h.dataset.h] : [...(this.picked.length >= 3 ? [] : this.picked), h.dataset.h];
+      if (this.picked.length < (pick === 'element' ? 1 : 3)) {
+        this.render();
+        this.screen.say(`${this.picked.map((a) => wordSVG([a], { s: 16 })).join(' ')} : ${this.picked.length === 1 ? 'choisis y' : 'choisis z'}.`);
+        return;
+      }
+      choice = this.picked;
+    }
+    this.render();
+    if (this.L.ok(choice) && this.L.kind !== 'impossible') {
+      this.screen.say(this.L.yes(choice));
+      this.win();
+      return;
+    }
+    this.tries++;
+    this.update();
+    this.screen.say(this.L.why(choice));
+  }
+
+  update() {
+    this.screen.$('.status').innerHTML = `Essais manqués : <b>${this.tries}</b>`;
+  }
+
+  render() {
+    const E = this.law.elems, P = this.picked, pick = this.L.pick;
+    const { out, W } = tableBoard(E, this.law.rows, {
+      cls: (i, j) => (pick === 'cell' && P[0] === E[i] && P[1] === E[j] ? 'sel' : ''),
+      head: (a) => (pick !== 'cell' && P.includes(a) ? 'sel' : ''),
+    });
+    let chips = '';
+    if (pick === 'triple' && P.length) {
+      // Les éléments choisis, sous la table : x, y, z.
+      const x0 = (W - 3 * 90) / 2;
+      chips = P.map((a, k) => `<text x="${x0 + k * 90 + 14}" y="${W + 44}" text-anchor="middle" style="font: italic 26px 'Libre Caslon Text', serif; fill: ${INK}">${'xyz'[k]}</text>${atomSVG(a, x0 + k * 90 + 32, W + 18, 40)}`).join('');
+    }
+    const vw = Math.max(W + 60, 420), vh = W + (pick === 'triple' ? 120 : 50);
+    this.svg.setAttribute('viewBox', `${-(vw - W) / 2} -25 ${vw} ${vh}`);
+    this.svg.innerHTML = out + chips;
+  }
+
+  win() {
+    this.locked = true;
+    const n = this.tries;
+    this.screen.finish(n === 0 ? 3 : n <= 2 ? 2 : 1, n === 0 ? 'Du premier coup.' : `${n} essai${n > 1 ? 's' : ''} manqué${n > 1 ? 's' : ''} avant la bonne réponse.`);
+  }
+}
+
+/** Compléter une table : touche une case vide, puis la couleur à y mettre. */
+export class TablePlay {
+  constructor(screen) {
+    this.screen = screen;
+    this.L = screen.level;
+    this.F = this.L.fill;
+    this.given = this.F.given.map((r) => (typeof r === 'string' ? r.split(/\s+/) : r.slice()));
+    this.wrap = screen.$('.board-wrap');
+    this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
+    this.svg = this.wrap.firstChild;
+    this.svg.addEventListener('click', (e) => this.tap(e));
+    const goals = [];
+    if (this.F.goals.includes('latin')) goals.push('chaque ligne et chaque colonne contient chaque élément une seule fois');
+    if (this.F.goals.includes('commutative')) goals.push('la table est symétrique par rapport à la diagonale');
+    if (this.F.neutral) goals.push(`${wordSVG([this.F.neutral], { s: 16 })} est neutre`);
+    screen.$('.cards').innerHTML = `<p class="goal-text">À obtenir : ${goals.join(' ; ')}.</p>`;
+    this.reset();
+  }
+
+  reset() {
+    this.rows = this.given.map((r) => r.slice());
+    this.cur = null;
+    this.moves = 0;
+    this.history = [];
+    this.locked = false;
+    this.render();
+    this.update();
+    this.screen.say('Touche une case vide, puis la couleur à y mettre.');
+  }
+
+  act(a) {
+    if (this.locked) return;
+    if (a === 'reset') this.reset();
+    else if (a === 'undo' && this.history.length) {
+      const { i, j, was } = this.history.pop();
+      this.rows[i][j] = was;
+      this.moves--;
+      this.render();
+      this.update();
+      this.feedback();
+    }
+  }
+
+  tap(e) {
+    if (this.locked) return;
+    const f = e.target.closest('[data-fill]');
+    if (f) {
+      if (!this.cur) { this.screen.say('Choisis d’abord une case.'); return; }
+      const [i, j] = this.cur;
+      this.history.push({ i, j, was: this.rows[i][j] });
+      this.rows[i][j] = f.dataset.fill;
+      this.moves++;
+      this.cur = null;
+      this.render();
+      this.update();
+      if (this.feedback() && this.L.kind !== 'impossible') this.win();
+      return;
+    }
+    const c = e.target.closest('[data-cell]');
+    if (!c) return;
+    const [i, j] = c.dataset.cell.split(',').map(Number);
+    if (this.given[i][j] !== '.') { this.screen.say('Cette case est donnée : on n’y touche pas.'); return; }
+    this.cur = this.cur && this.cur[0] === i && this.cur[1] === j ? null : [i, j];
+    this.render();
+    if (this.cur) {
+      const E = this.F.elems;
+      this.screen.say(`Case ${wordSVG([E[i]], { s: 16 })}⋆${wordSVG([E[j]], { s: 16 })} choisie : touche la couleur à y mettre, sous la table.`);
+    }
+  }
+
+  /** Dit ce qui ne va pas encore ; rend vrai si la table convient. */
+  feedback() {
+    const { ok, left, issues } = checkFill(this.L, this.rows);
+    if (ok) return true;
+    if (issues.length) this.screen.say(issues.slice(0, 2).join(' ; ') + (issues.length > 2 ? '…' : '.'));
+    else this.screen.say(`Encore ${left} case${left > 1 ? 's' : ''} à remplir.`);
+    return false;
+  }
+
+  update() {
+    const L = this.L;
+    this.screen.$('.status').innerHTML = `Cases remplies : <b>${this.moves}</b>` + (L.par ? ` <span class="par">· ${L.par} suffisent</span>` : '');
+  }
+
+  render() {
+    const E = this.F.elems, cur = this.cur;
+    const { out, W } = tableBoard(E, this.rows, {
+      cls: (i, j) => [this.given[i][j] !== '.' ? 'given' : 'mine', cur && cur[0] === i && cur[1] === j ? 'sel' : ''].join(' '),
+    });
+    // La palette, sous la table.
+    const pw = E.length * TC - TG, px = (W - pw) / 2 + TC / 2, py = W + 20;
+    const pal = E.map((a, k) => `<g data-fill="${a}" class="fill ${cur ? '' : 'off'}">${atomSVG(a, px + k * TC, py, TS)}</g>`).join('');
+    const vw = Math.max(W + 60, 420), vh = W + TC + 60;
+    this.svg.setAttribute('viewBox', `${-(vw - W) / 2} -25 ${vw} ${vh}`);
+    this.svg.innerHTML = out + pal;
+  }
+
+  win() {
+    this.locked = true;
+    const n = this.moves, par = this.L.par;
+    this.screen.say('La table convient !');
+    this.screen.finish(starsFor(n, par), `${n} case${n > 1 ? 's' : ''} remplie${n > 1 ? 's' : ''} ; il en faut ${par}.`);
   }
 }
