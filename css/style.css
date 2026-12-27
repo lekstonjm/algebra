@@ -279,4 +279,5 @@ h1, h2, h3 { font-family: var(--caps); font-weight: normal; letter-spacing: .04e
 .level.m-pick .board, .level.m-table .board { max-height: 100%; }
 @media (max-width: 760px) {
   .level.m-pick .board-wrap, .level.m-table .board-wrap { height: 44vh; }
+  .level.m-orbit .board-wrap { height: 56vh; }
 }

@@ -114,7 +114,30 @@ colonne y contient x⋆y. Trois mécaniques :
 | XII | L’inverse | problème |
 | XIII | Un carré qui ne change rien | impossibilité |
 
-Livres prévus : groupes, sous-groupes
+## Livre IV (jouable) : groupes
+
+Une mécanique nouvelle, **les puissances** (`mode: 'orbit'`) : on compose un
+élément x avec lui-même en lisant la table (ligne de la puissance précédente,
+colonne de x) jusqu’à retrouver le neutre ; on en tire l’ordre de x. Le livre
+reprend aussi les tables du Livre III (désigner, compléter) et la réécriture
+dans les cadres avec les axiomes de groupe.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I | Les puissances (quarts de tour) | problème |
+| II | L’ordre d’un élément (sixièmes de tour) | problème |
+| III | Un générateur | problème |
+| IV | Le groupe de Klein | problème |
+| V | Un groupe qui n’est pas cyclique | impossibilité |
+| VI | Une équation dans la table | problème |
+| VII | Résoudre une équation : x = a⁻¹⋆b | théorème |
+| VIII | Un élément d’ordre 2 est son propre inverse | théorème |
+| IX | Le groupe du triangle n’est pas commutatif | problème |
+| X | Tourner le triangle | problème |
+| XI | Pas d’élément d’ordre 4 dans le groupe du triangle | impossibilité |
+| XII | Un carré latin qui n’est pas un groupe | problème |
+
+Livres prévus : sous-groupes
 et Lagrange, morphismes et quotients, anneaux, corps, lois externes, algèbres.
 
 ## Jouer en local
@@ -132,10 +155,10 @@ npm start          # ou : python3 -m http.server 8000
 | `js/glyph.js` | pictogrammes SVG (carrés, inverses hachurés, jokers, cadres) |
 | `js/game.js` | écran d’une proposition : planche, axiomes, déduction, démonstrations d’impossibilité |
 | `js/play.js` | les mécaniques qui ne sont pas de la réécriture : ensembles, grilles (Livre II), tables (Livre III) |
-| `js/cayley.js` | tables de Cayley : neutre, associativité, vérification et complétion des tables |
+| `js/cayley.js` | tables de Cayley : neutre, associativité, puissances et ordre, vérification et complétion des tables |
 | `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js`, `js/data/book2.js`, `js/data/book3.js` | **les niveaux** (données), les livres et les notions |
+| `js/data/levels.js`, `js/data/book2.js` … `book4.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

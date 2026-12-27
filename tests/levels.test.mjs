@@ -6,7 +6,7 @@ import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues 
 import { LEVELS, PLAYABLE } from '../js/data/levels.js';
 import { shortestBuild, closure, SET_OPS, canon, sameSet } from '../js/sets.js';
 import { check, findSolution, cell } from '../js/grid.js';
-import { solveFill, checkFill, allPicks, neutralOf } from '../js/cayley.js';
+import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers } from '../js/cayley.js';
 
 test('lecture des mots et des arbres', () => {
   assert.deepEqual(W(' r  b~ '), ['r', 'b~']);
@@ -92,6 +92,14 @@ for (const level of LEVELS) {
       return;
     }
 
+    if (level.mode === 'orbit') {
+      assert.equal(neutralOf(level.law), 'e');
+      const p = powers(level.law, level.x);
+      assert.equal(p.at(-1), 'e', 'les puissances reviennent au neutre');
+      assert.equal(p.length - 1, level.par);
+      return;
+    }
+
     if (level.mode === 'table') {
       const sols = solveFill(level, 2);
       if (imp) { assert.equal(sols.length, 0, 'aucune table ne doit convenir'); return; }
@@ -165,4 +173,33 @@ test('tables de Cayley', () => {
   const rows = L4.fill.given.map((r) => r.split(' '));
   rows[1][0] = 'r';
   assert.ok(checkFill(L4, rows).issues.length, 'une case non symétrique est signalée');
+});
+
+test('ordres et groupes du Livre IV', () => {
+  const by = (id) => LEVELS.find((l) => l.id === id);
+  assert.equal(orderOf(by('IV.1').law, 'r'), 4);
+  assert.equal(orderOf(by('IV.2').law, 'y'), 3);
+  // Le groupe du triangle : associatif, ordres 1, 3, 3, 2, 2, 2.
+  const S3 = by('IV.9').law;
+  assert.deepEqual(S3.elems.map((x) => orderOf(S3, x)), [1, 3, 3, 2, 2, 2]);
+  for (const L of [S3, by('IV.3').law, by('IV.5').law]) {
+    for (const x of L.elems) for (const y of L.elems) for (const z of L.elems) {
+      assert.equal(L.at(L.at(x, y), z), L.at(x, L.at(y, z)), 'une table de groupe est associative');
+    }
+  }
+  // La boucle de IV.12 : carré latin, neutre, chaque carré neutre, mais pas un groupe.
+  const LP = by('IV.12');
+  assert.ok(checkFill({ fill: { elems: LP.law.elems, goals: ['latin'], neutral: 'e' } }, LP.law.rows).ok);
+  assert.ok(LP.law.elems.every((x) => LP.law.at(x, x) === 'e'));
+});
+
+test('dans les cadres, $x~ est lié à $x', () => {
+  const rule = { id: 'I', lhs: T('$x~ $x'), rhs: 'e' };
+  assert.deepEqual(applyRule(rule, T('r~ r'), { path: [] }, 'tree').map((r) => r.term), ['e']);
+  assert.equal(applyRule(rule, T('r~ b'), { path: [] }, 'tree').length, 0, '🟥⁻¹⋆🟦 ne se simplifie pas');
+  assert.equal(applyRule(rule, T('(r b) (r b)'), { path: [] }, 'tree').length, 0, 'un joker inversé ne vaut qu’un carré');
+  // À l'envers, le joker libre remplit les deux places.
+  const [f] = applyRule(rule, 'e', { path: [] }, 'tree', { free: true });
+  assert.deepEqual(f.atomic, ['$x']);
+  assert.deepEqual(f.make({ $x: 'b' }), ['b~', 'b']);
 });

@@ -12,6 +12,7 @@ import { W, T } from '../term.js';
 import { wordSVG, treeSVG, emptySVG } from '../glyph.js';
 import { BOOK2, NOTIONS2 } from './book2.js';
 import { BOOK3, NOTIONS3 } from './book3.js';
+import { BOOK4, NOTIONS4 } from './book4.js';
 
 const w = (s) => wordSVG(W(s));
 const t = (s) => treeSVG(T(s));
@@ -363,6 +364,7 @@ export const PLAYABLE = [
   { n: 'I', title: 'Mots, lois et parenthèses', levels: BOOK1 },
   { n: 'II', title: 'Ensembles et applications', levels: BOOK2 },
   { n: 'III', title: 'Lois de composition', levels: BOOK3 },
+  { n: 'IV', title: 'Groupes', levels: BOOK4 },
 ];
 PLAYABLE.forEach((b) => b.levels.forEach((l, i) => { l.n = i + 1; l.book = b.n; }));
 
@@ -371,7 +373,6 @@ export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 
 /** Les livres à venir, pour le sommaire. */
 export const BOOKS = [
-  { n: 'IV', title: 'Groupes', txt: 'Tables de groupe à compléter, simplification, ordre d’un élément.' },
   { n: 'V', title: 'Sous-groupes', txt: 'Classes et théorème de Lagrange.' },
   { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image, ℤ/nℤ.' },
   { n: 'VII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab.' },
@@ -395,4 +396,5 @@ export const NOTIONS = [
   ['Hypothèse', 'Une égalité supposée vraie le temps d’une démonstration.'],
   ...NOTIONS2,
   ...NOTIONS3,
+  ...NOTIONS4,
 ];

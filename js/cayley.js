@@ -80,3 +80,13 @@ export function allPicks(level) {
   if (level.pick === 'triple') return E.flatMap((x) => E.flatMap((y) => E.map((z) => [x, y, z])));
   return E.flatMap((x) => E.map((y) => [x, y]));
 }
+
+/** Les puissances x, x⋆x, x⋆x⋆x… jusqu'au neutre compris (ou jusqu'à un retour). */
+export function powers(T, x) {
+  const e = neutralOf(T), out = [x];
+  while (out.at(-1) !== e && out.length <= T.elems.length) out.push(T.at(out.at(-1), x));
+  return out;
+}
+
+/** L'ordre de x : le nombre de puissances avant de retrouver le neutre. */
+export const orderOf = (T, x) => powers(T, x).length;

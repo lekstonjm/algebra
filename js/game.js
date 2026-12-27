@@ -3,7 +3,7 @@
 import { applyRule, same, palette, key } from './term.js';
 import { atomSVG, frameSVG, opSVG, wordLayout, treeLayout, termSVG, ruleSVG, wordSVG } from './glyph.js';
 import { LEVELS } from './data/levels.js';
-import { SetsPlay, GridPlay, PickPlay, TablePlay } from './play.js';
+import { SetsPlay, GridPlay, PickPlay, TablePlay, OrbitPlay } from './play.js';
 import { setSVG as bagSVG, cayleySVG } from './glyph.js';
 
 const GRID_GOALS = { map: 'une application', injective: 'une injection', surjective: 'une surjection', bijective: 'une bijection', equal: 'la grille demandée' };
@@ -13,6 +13,7 @@ function goalHTML(L) {
   if (L.mode === 'sets') return bagSVG(L.goal, { s: 18 });
   if (L.mode === 'pick') return `<span class="goal-word">${{ element: 'un élément', cell: 'une case', triple: 'trois éléments' }[L.pick]}</span>`;
   if (L.mode === 'table') return `<span class="goal-word">${L.kind === 'impossible' ? 'la table, si l’on peut' : 'la table complète'}</span>`;
+  if (L.mode === 'orbit') return `<span class="goal-word">revenir au neutre</span>`;
   if (L.mode === 'grid') return `<span class="goal-word">${L.grid.short || GRID_GOALS[L.grid.goal]}</span>`;
   return termSVG(L.goal, L.mode, { s: 22 });
 }
@@ -215,7 +216,7 @@ export class LevelScreen {
               <button class="btn hint-btn">Indice</button>
               ${L.kind === 'impossible' ? '<button class="btn primary impossible-btn">C’est impossible !</button>' : ''}
             </div>
-            <div class="deriv" ${['grid', 'pick', 'table'].includes(L.mode) ? 'hidden' : ''}><h3>${L.mode === 'sets' ? 'Constructions' : 'Déduction'}</h3><ol class="chain"></ol></div>
+            <div class="deriv" ${['grid', 'pick', 'table', 'orbit'].includes(L.mode) ? 'hidden' : ''}><h3>${L.mode === 'sets' ? 'Constructions' : 'Déduction'}</h3><ol class="chain"></ol></div>
             <div class="work"></div>
           </aside>
         </main>
@@ -229,7 +230,7 @@ export class LevelScreen {
     this.hintIdx = 0;
     if (!rewrite) {
       // Ensembles et grilles : une mécanique à part, qui gère planche et panneau.
-      this.ctl = new ({ sets: SetsPlay, grid: GridPlay, pick: PickPlay, table: TablePlay }[L.mode])(this);
+      this.ctl = new ({ sets: SetsPlay, grid: GridPlay, pick: PickPlay, table: TablePlay, orbit: OrbitPlay }[L.mode])(this);
       return;
     }
     this.board = new Board(this.$('.board-wrap'), L.mode, (sel) => this.onSelect(sel));
@@ -317,7 +318,7 @@ export class LevelScreen {
     const single = L.mode === 'tree' || r.atomic.includes(v);
     let cur = [];
     // Dans les cadres, on peut aussi prendre un morceau entier du terme.
-    const pieces = L.mode === 'tree' ? subtrees(this.term).filter((t) => Array.isArray(t)) : [];
+    const pieces = L.mode === 'tree' && !r.atomic.includes(v) ? subtrees(this.term).filter((t) => Array.isArray(t)) : [];
     const items = [...palette(L).map((a) => ({ val: L.mode === 'tree' ? a : [a], glyph: wordSVG([a], { s: 30 }) })),
       ...pieces.map((t) => ({ val: t, glyph: termSVG(t, 'tree', { s: 16 }) }))];
     const m = document.createElement('div');
@@ -325,7 +326,7 @@ export class LevelScreen {
     m.innerHTML = `<div class="modal-box joker-box">
       <h2>Que vaut ${wordSVG([v], { s: 30 })} ?</h2>
       <p class="small">${single
-        ? (L.mode === 'tree' ? 'Ce joker apparaît sans venir du morceau choisi : choisis un carré, ou un cadre déjà présent.' : 'Ce joker apparaît sans venir du morceau choisi : choisis le carré qu’il vaut.')
+        ? (L.mode === 'tree' ? (pieces.length ? 'Ce joker apparaît sans venir du morceau choisi : choisis un carré, ou un cadre déjà présent.' : 'Ce joker apparaît sans venir du morceau choisi, et il a un inverse : choisis le carré qu’il vaut.') : 'Ce joker apparaît sans venir du morceau choisi : choisis le carré qu’il vaut.')
         : 'Ce joker apparaît sans venir du morceau choisi : compose ce qu’il vaut avec les carrés ci-dessous (au moins un).'}</p>
       <div class="jk-preview"></div>
       <div class="choices jk-palette">${items.map((it, i) => `<button class="choice" data-p="${i}">${it.glyph}</button>`).join('')}</div>

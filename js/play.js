@@ -3,7 +3,7 @@
 //  - GridPlay : cocher la grille d'une relation entre deux ensembles.
 // Chacune reçoit l'écran (LevelScreen) et s'occupe de la planche et du panneau.
 import { atomSVG, setSVG, treeSVG, opSVG, wordSVG, cayleySVG, SET_COLORS } from './glyph.js';
-import { checkFill } from './cayley.js';
+import { checkFill, powers } from './cayley.js';
 import { SET_OPS, givenSets, sameSet } from './sets.js';
 import { check, cell, GOALS } from './grid.js';
 
@@ -473,5 +473,100 @@ export class TablePlay {
     const n = this.moves, par = this.L.par;
     this.screen.say('La table convient !');
     this.screen.finish(starsFor(n, par), `${n} case${n > 1 ? 's' : ''} remplie${n > 1 ? 's' : ''} ; il en faut ${par}.`);
+  }
+}
+
+/** Calculer les puissances d'un élément en lisant la table, jusqu'au neutre. */
+export class OrbitPlay {
+  constructor(screen) {
+    this.screen = screen;
+    this.L = screen.level;
+    this.law = this.L.law;
+    this.target = powers(this.law, this.L.x);
+    this.wrap = screen.$('.board-wrap');
+    this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
+    this.svg = this.wrap.firstChild;
+    this.svg.addEventListener('click', (e) => this.tap(e));
+    const x = wordSVG([this.L.x], { s: 16 });
+    screen.$('.cards').innerHTML = `<p class="goal-text">x = ${x}. Chaque puissance s’obtient en composant la précédente avec ${x} : ligne de la précédente, colonne de ${x}.</p>`;
+    this.reset();
+  }
+
+  reset() {
+    this.chain = [this.L.x];
+    this.tries = 0;
+    this.locked = false;
+    this.render();
+    this.update();
+    this.ask();
+  }
+
+  ask() {
+    const n = this.chain.length, prev = this.chain.at(-1);
+    this.screen.say(`x<sup>${n + 1}</sup> = ${wordSVG([prev], { s: 16 })}⋆${wordSVG([this.L.x], { s: 16 })} : touche sa couleur, sous la table.`);
+  }
+
+  act(a) {
+    if (this.locked) return;
+    if (a === 'reset') this.reset();
+    else if (a === 'undo' && this.chain.length > 1) { this.chain.pop(); this.render(); this.ask(); }
+  }
+
+  tap(e) {
+    if (this.locked) return;
+    const f = e.target.closest('[data-fill]');
+    if (!f) return;
+    const want = this.target[this.chain.length], got = f.dataset.fill, prev = this.chain.at(-1);
+    if (got !== want) {
+      this.tries++;
+      this.update();
+      this.screen.say(`Non : dans la table, la ligne de ${wordSVG([prev], { s: 16 })} et la colonne de ${wordSVG([this.L.x], { s: 16 })} se croisent sur une autre couleur.`);
+      return;
+    }
+    this.chain.push(got);
+    this.render();
+    if (this.chain.length === this.target.length) this.win();
+    else this.ask();
+  }
+
+  update() {
+    this.screen.$('.status').innerHTML = `Erreurs de lecture : <b>${this.tries}</b>`;
+  }
+
+  render() {
+    const E = this.law.elems, n = this.chain.length;
+    const prev = this.chain.at(-1), x = this.L.x;
+    const { out, W } = tableBoard(E, this.law.rows, {
+      // On éclaire la ligne de la dernière puissance et la colonne de x.
+      head: (a) => (a === x || a === prev ? 'sel' : ''),
+      cls: (i, j) => (!this.locked && E[i] === prev && E[j] === x ? 'sel' : ''),
+    });
+    // La chaîne des puissances, sous la table.
+    // Une seule case vide, pour la prochaine puissance : on ne dit pas combien il en reste.
+    const CS = 48, CG = 30, cw = Math.min(this.chain.length + 1, this.target.length) * (CS + CG) - CG;
+    const cx0 = (W - cw) / 2, cy = W + 46;
+    let chain = '';
+    this.chain.forEach((a, k) => {
+      const px = cx0 + k * (CS + CG);
+      chain += `<text x="${px + CS / 2}" y="${cy - 10}" text-anchor="middle" style="font: italic 22px 'Libre Caslon Text', serif; fill: ${INK}">x<tspan dy="-8" font-size="15">${k + 1}</tspan></text>` + atomSVG(a, px, cy, CS);
+    });
+    for (let k = n; k < n + 1 && !this.locked; k++) {
+      const px = cx0 + k * (CS + CG);
+      chain += `<rect x="${px}" y="${cy}" width="${CS}" height="${CS}" rx="7" fill="none" stroke="#8a8174" stroke-width="2" stroke-dasharray="5 4"/>`;
+      if (k === n) chain += `<text x="${px + CS / 2}" y="${cy + CS / 2 + 10}" text-anchor="middle" style="font: 28px 'Libre Caslon Text', serif; fill: #8a8174">?</text>`;
+    }
+    const py = cy + CS + 30, pw = E.length * TC - TG, px0 = (W - pw) / 2;
+    const pal = this.locked ? '' : E.map((a, k) => `<g data-fill="${a}" class="fill">${atomSVG(a, px0 + k * TC, py, TS)}</g>`).join('');
+    const vw = Math.max(W, cw) + 60, vh = py + TS + 40;
+    this.svg.setAttribute('viewBox', `${-(vw - W) / 2} -25 ${vw} ${vh}`);
+    this.svg.innerHTML = out + chain + pal;
+  }
+
+  win() {
+    this.locked = true;
+    this.render();
+    const n = this.chain.length, t = this.tries;
+    this.screen.say(`On retrouve le neutre : ${wordSVG([this.L.x], { s: 16 })} est d’ordre ${n}.`);
+    this.screen.finish(t === 0 ? 3 : t <= 2 ? 2 : 1, t === 0 ? 'Sans une erreur de lecture.' : `${t} erreur${t > 1 ? 's' : ''} de lecture.`);
   }
 }

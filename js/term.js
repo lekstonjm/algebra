@@ -91,8 +91,15 @@ function instWord(pat, env) {
 
 export function matchTree(p, t, env = {}) {
   if (isVar(p)) {
-    if (p in env) return same(env[p], t) ? env : null;
-    return { ...env, [p]: t };
+    // Comme dans les mots, $x~ est lié à $x : il filtre un seul carré, l'inverse de $x.
+    let v = p, val = t;
+    if (isInv(p)) {
+      if (Array.isArray(t)) return null;
+      v = base(p);
+      val = inv(t);
+    }
+    if (v in env) return same(env[v], val) ? env : null;
+    return { ...env, [v]: val };
   }
   if (typeof p === 'string') return p === t ? env : null;
   if (!Array.isArray(t) || opOf(p) !== opOf(t)) return null;
@@ -100,8 +107,16 @@ export function matchTree(p, t, env = {}) {
   return e && matchTree(p[1], t[1], e);
 }
 
+/** Marque un $x~ dont $x vaut un cadre : on ne sait pas l'écrire, le résultat est écarté. */
+const NO_INV = '∅';
+
 function instTree(p, env) {
-  if (isVar(p)) return env[p] ?? p;
+  if (isVar(p)) {
+    const val = env[base(p)];
+    if (val === undefined) return p;
+    if (!isInv(p)) return val;
+    return Array.isArray(val) ? NO_INV : inv(val);
+  }
   if (typeof p === 'string') return p;
   return pair(instTree(p[0], env), instTree(p[1], env), opOf(p));
 }
@@ -150,6 +165,7 @@ export function applyRule(rule, term, sel, mode, opts = {}) {
       const free = need.filter((v) => !(v in env));
       if (!free.length) {
         const r = build(env);
+        if (key(r).includes(NO_INV)) continue;
         if (!same(r, term) && !out.has(key(r))) out.set(key(r), { term: r, dir });
         continue;
       }
@@ -159,6 +175,7 @@ export function applyRule(rule, term, sel, mode, opts = {}) {
       if (out.has(k)) continue;
       // Un joker inversé ($x~) ne vaut qu'un carré, comme dans le filtrage.
       const atomic = free.filter((v) => opts.atomic || JSON.stringify(to).includes(`"${v}~"`));
+      if (k.includes(NO_INV)) continue;
       out.set(k, { template, dir, free, atomic, make: (vals) => build({ ...env, ...vals }) });
     }
   }
