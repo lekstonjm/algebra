@@ -90,3 +90,54 @@ export function powers(T, x) {
 
 /** L'ordre de x : le nombre de puissances avant de retrouver le neutre. */
 export const orderOf = (T, x) => powers(T, x).length;
+
+// ---------------------------------------------------------- sous-groupes --
+
+/** Une partie finie, non vide et stable par ⋆ est un sous-groupe. */
+export function isSubgroup(T, S) {
+  const set = new Set(S);
+  return set.size > 0 && S.every((x) => S.every((y) => set.has(T.at(x, y))));
+}
+
+/** Le premier produit x⋆y qui sort de la partie, ou null. */
+export function leak(T, S) {
+  const set = new Set(S);
+  for (const x of S) for (const y of S) if (!set.has(T.at(x, y))) return [x, y, T.at(x, y)];
+  return null;
+}
+
+/** Le plus petit sous-groupe contenant S : on ajoute les produits jusqu'à stabilité. */
+export function generated(T, S) {
+  const set = new Set([neutralOf(T), ...S]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const x of [...set]) for (const y of [...set]) {
+      const z = T.at(x, y);
+      if (!set.has(z)) { set.add(z); grew = true; }
+    }
+  }
+  return T.elems.filter((x) => set.has(x));
+}
+
+/** La classe à gauche x⋆H, dans l'ordre des éléments de la table. */
+export function coset(T, x, H) {
+  const set = new Set(H.map((h) => T.at(x, h)));
+  return T.elems.filter((a) => set.has(a));
+}
+
+/** La classe à droite H⋆x. */
+export function rcoset(T, H, x) {
+  const set = new Set(H.map((h) => T.at(h, x)));
+  return T.elems.filter((a) => set.has(a));
+}
+
+/** Toutes les parties de la table qui sont des sous-groupes. */
+export function subgroups(T) {
+  const E = T.elems, out = [];
+  for (let m = 1; m < 1 << E.length; m++) {
+    const S = E.filter((_, i) => m & (1 << i));
+    if (isSubgroup(T, S)) out.push(S);
+  }
+  return out;
+}

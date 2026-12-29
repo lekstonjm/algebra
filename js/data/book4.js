@@ -238,3 +238,5 @@ export const NOTIONS4 = [
   ['Groupe cyclique', 'Un groupe engendré par un seul élément : ses puissances donnent tout.'],
   ['Groupe du triangle', 'Les six symétries d’un triangle : le plus petit groupe non commutatif.'],
 ];
+
+export { Z4, Z6, KLEIN, S3 };

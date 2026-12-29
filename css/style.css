@@ -281,3 +281,10 @@ h1, h2, h3 { font-family: var(--caps); font-weight: normal; letter-spacing: .04e
   .level.m-pick .board-wrap, .level.m-table .board-wrap { height: 44vh; }
   .level.m-orbit .board-wrap { height: 56vh; }
 }
+
+/* -------------------------------------------------------- sous-groupes --- */
+.tcell.hcol .halo { fill: rgba(232, 174, 23, .5); stroke: #c9930f; stroke-width: 2; }
+.thead.done { opacity: .3; cursor: default; }
+@media (max-width: 760px) {
+  .level.m-subset .board-wrap, .level.m-cosets .board-wrap { height: 50vh; }
+}

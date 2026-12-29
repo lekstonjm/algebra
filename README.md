@@ -137,6 +137,29 @@ dans les cadres avec les axiomes de groupe.
 | XI | Pas d’élément d’ordre 4 dans le groupe du triangle | impossibilité |
 | XII | Un carré latin qui n’est pas un groupe | problème |
 
+## Livre V (jouable) : sous-groupes
+
+Deux mécaniques nouvelles, sur la table du groupe :
+
+- **choisir une partie** (`mode: 'subset'`) : on touche des en-têtes pour
+  former une partie ; le jeu signale le premier produit qui en sort. But : un
+  sous-groupe d’une taille donnée, le sous-groupe engendré par des éléments,
+  ou une classe x⋆H ;
+- **ranger en classes** (`mode: 'cosets'`) : les colonnes de H sont éclairées ;
+  chaque classe complète se range sous la table, jusqu’à couvrir le groupe.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I–II | Un groupe dans le groupe · Le demi-tour | problèmes |
+| III–IV | Le sous-groupe engendré · Deux retournements | problèmes |
+| V | Une classe | problème |
+| VI–VII | Ranger en classes · Les classes du triangle | problèmes |
+| VIII | À gauche, à droite | problème |
+| IX | Deux classes qui se touchent sont égales | théorème |
+| X | Le théorème de Lagrange (pas de sous-groupe à 4 éléments dans un groupe à 6) | impossibilité |
+| XI | Un groupe sans sous-groupe propre (5 est premier) | impossibilité |
+| XII | L’ordre divise | problème |
+
 ## Livres prévus
 
 On reste avec les couleurs jusqu’au bout. L’algèbre linéaire se fait sur des
@@ -148,7 +171,6 @@ engendré par 🟥, ℤ/nℤ son quotient).
 
 | Livre | Titre | Contenu |
 |---|---|---|
-| V | Sous-groupes | puissances d’un élément, classes, théorème de Lagrange |
 | VI | Morphismes et quotients | recolorier en respectant les règles ; noyau, image ; ℕ, ℤ, ℤ/nℤ |
 | VII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
 | VIII | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
@@ -179,7 +201,7 @@ npm start          # ou : python3 -m http.server 8000
 | `js/cayley.js` | tables de Cayley : neutre, associativité, puissances et ordre, vérification et complétion des tables |
 | `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js`, `js/data/book2.js` … `book4.js` | **les niveaux** (données), les livres et les notions |
+| `js/data/levels.js`, `js/data/book2.js` … `book5.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

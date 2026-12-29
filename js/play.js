@@ -3,7 +3,7 @@
 //  - GridPlay : cocher la grille d'une relation entre deux ensembles.
 // Chacune reçoit l'écran (LevelScreen) et s'occupe de la planche et du panneau.
 import { atomSVG, setSVG, treeSVG, opSVG, wordSVG, cayleySVG, SET_COLORS } from './glyph.js';
-import { checkFill, powers } from './cayley.js';
+import { checkFill, powers, leak, coset } from './cayley.js';
 import { SET_OPS, givenSets, sameSet } from './sets.js';
 import { check, cell, GOALS } from './grid.js';
 
@@ -568,5 +568,225 @@ export class OrbitPlay {
     const n = this.chain.length, t = this.tries;
     this.screen.say(`On retrouve le neutre : ${wordSVG([this.L.x], { s: 16 })} est d’ordre ${n}.`);
     this.screen.finish(t === 0 ? 3 : t <= 2 ? 2 : 1, t === 0 ? 'Sans une erreur de lecture.' : `${t} erreur${t > 1 ? 's' : ''} de lecture.`);
+  }
+}
+
+// ---------------------------------------------------------- sous-groupes --
+
+const sqs = (a) => wordSVG([a], { s: 16 });
+const bagOf = (S) => setSVG(S, { s: 16 });
+
+/** Les en-têtes de la table qu'on touche pour choisir des éléments. */
+function headBoard(law, { cls = () => '', head = () => '', cols = [] } = {}) {
+  const E = law.elems;
+  return tableBoard(E, law.rows, {
+    head,
+    // Les colonnes de H sont éclairées : x⋆H se lit sur la ligne de x, dans ces colonnes.
+    cls: (i, j) => [cls(i, j), cols.includes(E[j]) ? 'hcol' : ''].join(' '),
+  });
+}
+
+/**
+ * Choisir une partie de la table (touche les en-têtes) qui soit un
+ * sous-groupe d'une taille donnée, ou une partie précise (sub.target).
+ */
+export class SubsetPlay {
+  constructor(screen) {
+    this.screen = screen;
+    this.L = screen.level;
+    this.law = this.L.law;
+    this.sub = this.L.sub;
+    this.wrap = screen.$('.board-wrap');
+    this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
+    this.svg = this.wrap.firstChild;
+    this.svg.addEventListener('click', (e) => this.tap(e));
+    screen.$('.cards').innerHTML = `<p class="goal-text">À choisir : ${this.sub.text}.</p>` +
+      (this.sub.H ? `<p class="goal-text">H = ${bagOf(this.sub.H)}</p>` : '');
+    this.reset();
+  }
+
+  reset() {
+    this.sel = [];
+    this.moves = 0;
+    this.history = [];
+    this.locked = false;
+    this.render();
+    this.update();
+    this.screen.say('Touche un en-tête pour prendre ou rendre un élément.');
+  }
+
+  act(a) {
+    if (this.locked) return;
+    if (a === 'reset') this.reset();
+    else if (a === 'undo' && this.history.length) {
+      this.sel = this.history.pop();
+      this.moves--;
+      this.render();
+      this.update();
+      this.feedback();
+    }
+  }
+
+  tap(e) {
+    if (this.locked) return;
+    const h = e.target.closest('[data-h]');
+    if (!h) return;
+    const a = h.dataset.h;
+    this.history.push(this.sel);
+    const set = new Set(this.sel);
+    if (set.has(a)) set.delete(a); else set.add(a);
+    this.sel = this.law.elems.filter((x) => set.has(x));
+    this.moves++;
+    this.render();
+    this.update();
+    if (this.feedback() && this.L.kind !== 'impossible') this.win();
+  }
+
+  /** Dit ce qui ne va pas encore ; rend vrai si la partie convient. */
+  feedback() {
+    const S = this.sel, sub = this.sub, T = this.law;
+    if (!S.length) { this.screen.say('La partie est vide.'); return false; }
+    const say = (html) => { this.screen.say(`${bagOf(S)} : ${html}`); return false; };
+    if (sub.target) {
+      const want = new Set(sub.target);
+      if (S.length === want.size && S.every((x) => want.has(x))) return true;
+      if (sub.hint) return say(sub.hint(S));
+    }
+    const out = leak(T, S);
+    if (out) return say(`${sqs(out[0])}⋆${sqs(out[1])} = ${sqs(out[2])}, qui n’est pas dans la partie.`);
+    const missing = (sub.contains || []).filter((x) => !S.includes(x));
+    if (missing.length) return say(`c’est un sous-groupe, mais il lui manque ${missing.map(sqs).join(', ')}.`);
+    if (sub.target) return say(`c’est un sous-groupe, mais pas ${sub.short}.`);
+    if (sub.size && S.length !== sub.size) return say(`c’est un sous-groupe à ${S.length} élément${S.length > 1 ? 's' : ''} ; il en faut ${sub.size}.`);
+    if (sub.sizes && !sub.sizes.includes(S.length)) return say(`c’est un sous-groupe à ${S.length} élément${S.length > 1 ? 's' : ''} : ce n’est pas ce qu’on cherche.`);
+    return true;
+  }
+
+  update() {
+    const L = this.L;
+    this.screen.$('.status').innerHTML = `En-têtes touchés : <b>${this.moves}</b>` + (L.par ? ` <span class="par">· ${L.par} suffisent</span>` : '');
+  }
+
+  render() {
+    const { out, W } = headBoard(this.law, {
+      head: (a) => (this.sel.includes(a) ? 'sel' : ''),
+      cols: this.sub.H || [],
+    });
+    const bag = this.sel.length ? setSVG(this.sel, { s: 40 }) : '';
+    const bw = bag ? +bag.match(/width="([\d.]+)"/)[1] : 0;
+    const bh = bag ? +bag.match(/height="([\d.]+)"/)[1] : 60;
+    const vw = Math.max(W, bw) + 60, vh = W + bh + 50;
+    this.svg.setAttribute('viewBox', `${-(vw - W) / 2} -25 ${vw} ${vh}`);
+    this.svg.innerHTML = out + (bag ? place(bag, (W - bw) / 2, W + 20) : '');
+  }
+
+  win() {
+    this.locked = true;
+    const n = this.moves, par = this.L.par;
+    this.screen.say(`${bagOf(this.sel)} convient.`);
+    this.screen.finish(starsFor(n, par), `${n} en-tête${n > 1 ? 's' : ''} touché${n > 1 ? 's' : ''} ; il en faut ${par}.`);
+  }
+}
+
+/** Ranger le groupe en classes x⋆H : chaque classe trouvée se range sous la table. */
+export class CosetsPlay {
+  constructor(screen) {
+    this.screen = screen;
+    this.L = screen.level;
+    this.law = this.L.law;
+    this.H = this.L.H;
+    this.wrap = screen.$('.board-wrap');
+    this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
+    this.svg = this.wrap.firstChild;
+    this.svg.addEventListener('click', (e) => this.tap(e));
+    screen.$('.cards').innerHTML = `<p class="goal-text">H = ${bagOf(this.H)}. La classe de x est x⋆H : sur la ligne de x, les cases des colonnes éclairées.</p>`;
+    this.reset();
+  }
+
+  reset() {
+    this.sel = [];
+    this.classes = [];
+    this.moves = 0;
+    this.locked = false;
+    this.render();
+    this.update();
+    this.screen.say('Touche les en-têtes d’une classe ; quand elle est complète, elle se range sous la table.');
+  }
+
+  act(a) {
+    if (this.locked) return;
+    if (a === 'reset') this.reset();
+    else if (a === 'undo') {
+      if (this.sel.length) this.sel = [];
+      else this.classes.pop();
+      this.render();
+      this.update();
+    }
+  }
+
+  get placed() { return new Set(this.classes.flat()); }
+
+  tap(e) {
+    if (this.locked) return;
+    const h = e.target.closest('[data-h]');
+    if (!h) return;
+    const a = h.dataset.h;
+    if (this.placed.has(a)) { this.screen.say(`${sqs(a)} est déjà rangé dans une classe.`); return; }
+    const set = new Set(this.sel);
+    if (set.has(a)) set.delete(a); else set.add(a);
+    this.sel = this.law.elems.filter((x) => set.has(x));
+    this.moves++;
+    const n = this.H.length;
+    if (this.sel.length === n) {
+      const x = this.sel[0], c = coset(this.law, x, this.H);
+      if (c.join() === this.sel.join()) {
+        this.classes.push(this.sel);
+        this.sel = [];
+        this.render();
+        this.update();
+        if (this.placed.size === this.law.elems.length) { this.win(); return; }
+        this.screen.say(`Une classe de plus : ${bagOf(c)}. Il reste ${this.law.elems.length - this.placed.size} éléments à ranger.`);
+        return;
+      }
+      this.render();
+      this.update();
+      this.screen.say(`${bagOf(this.sel)} n’est pas une classe : celle de ${sqs(x)} est ${sqs(x)}⋆H = ${bagOf(c)}.`);
+      return;
+    }
+    this.render();
+    this.update();
+    this.screen.say(this.sel.length > n
+      ? `Une classe a autant d’éléments que H : ${n}.`
+      : `${bagOf(this.sel)} : encore ${n - this.sel.length} élément${n - this.sel.length > 1 ? 's' : ''}.`);
+  }
+
+  update() {
+    const L = this.L;
+    this.screen.$('.status').innerHTML = `Classes : <b>${this.classes.length}</b> · en-têtes touchés : <b>${this.moves}</b>` + (L.par ? ` <span class="par">· ${L.par} suffisent</span>` : '');
+  }
+
+  render() {
+    const placed = this.placed;
+    const { out, W } = headBoard(this.law, {
+      head: (a) => (this.sel.includes(a) ? 'sel' : placed.has(a) ? 'done' : ''),
+      cols: this.H,
+    });
+    // Les classes rangées, côte à côte sous la table.
+    const bags = this.classes.map((c) => setSVG(c, { s: 30 }));
+    const ws = bags.map((b) => +b.match(/width="([\d.]+)"/)[1]);
+    const total = ws.reduce((a, b) => a + b, 0) + Math.max(0, bags.length - 1) * 16;
+    let x = (W - total) / 2, row = '';
+    bags.forEach((b, k) => { row += place(b, x, W + 24); x += ws[k] + 16; });
+    const bh = bags.length ? Math.max(...bags.map((b) => +b.match(/height="([\d.]+)"/)[1])) : 50;
+    const vw = Math.max(W, total) + 60, vh = W + bh + 50;
+    this.svg.setAttribute('viewBox', `${-(vw - W) / 2} -25 ${vw} ${vh}`);
+    this.svg.innerHTML = out + row;
+  }
+
+  win() {
+    this.locked = true;
+    const n = this.moves, par = this.L.par, k = this.classes.length;
+    this.screen.say(`Le groupe est rangé en ${k} classes de ${this.H.length} éléments.`);
+    this.screen.finish(starsFor(n, par), `${n} en-tête${n > 1 ? 's' : ''} touché${n > 1 ? 's' : ''} ; il en faut ${par}.`);
   }
 }

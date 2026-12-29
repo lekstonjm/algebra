@@ -13,6 +13,7 @@ import { wordSVG, treeSVG, emptySVG } from '../glyph.js';
 import { BOOK2, NOTIONS2 } from './book2.js';
 import { BOOK3, NOTIONS3 } from './book3.js';
 import { BOOK4, NOTIONS4 } from './book4.js';
+import { BOOK5, NOTIONS5 } from './book5.js';
 
 const w = (s) => wordSVG(W(s));
 const t = (s) => treeSVG(T(s));
@@ -365,6 +366,7 @@ export const PLAYABLE = [
   { n: 'II', title: 'Ensembles et applications', levels: BOOK2 },
   { n: 'III', title: 'Lois de composition', levels: BOOK3 },
   { n: 'IV', title: 'Groupes', levels: BOOK4 },
+  { n: 'V', title: 'Sous-groupes', levels: BOOK5 },
 ];
 PLAYABLE.forEach((b) => b.levels.forEach((l, i) => { l.n = i + 1; l.book = b.n; }));
 
@@ -377,7 +379,6 @@ export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 // demande un ordre (norme et produit scalaire euclidiens, projection,
 // produit vectoriel) relève de la géométrie, réservée à la suite des Éléments.
 export const BOOKS = [
-  { n: 'V', title: 'Sous-groupes', txt: 'Les puissances d’un élément forment un sous-groupe ; classes et théorème de Lagrange.' },
   { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image. Les entiers naissent des carrés : ℕ, ℤ, puis ℤ/nℤ.' },
   { n: 'VII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab ; ℤ/nℤ comme anneau.' },
   { n: 'VIII', title: 'Corps', txt: 'Quand tout élément non nul est inversible : F₃ (blanc, rouge, rouge hachuré), et F₄, qui recolle le groupe de Klein et les tiers de tour.' },
@@ -403,4 +404,5 @@ export const NOTIONS = [
   ...NOTIONS2,
   ...NOTIONS3,
   ...NOTIONS4,
+  ...NOTIONS5,
 ];

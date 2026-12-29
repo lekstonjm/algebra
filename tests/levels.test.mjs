@@ -6,7 +6,7 @@ import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues 
 import { LEVELS, PLAYABLE } from '../js/data/levels.js';
 import { shortestBuild, closure, SET_OPS, canon, sameSet } from '../js/sets.js';
 import { check, findSolution, cell } from '../js/grid.js';
-import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers } from '../js/cayley.js';
+import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers, subgroups, isSubgroup, coset } from '../js/cayley.js';
 
 test('lecture des mots et des arbres', () => {
   assert.deepEqual(W(' r  b~ '), ['r', 'b~']);
@@ -89,6 +89,32 @@ for (const level of LEVELS) {
       } else {
         assert.equal(shortestBuild(level), level.par);
       }
+      return;
+    }
+
+    if (level.mode === 'subset') {
+      const sub = level.sub, T = level.law;
+      const fits = (S) => (sub.target
+        ? S.join() === sub.target.join()
+        : isSubgroup(T, S) && (!sub.size || S.length === sub.size) && (!sub.sizes || sub.sizes.includes(S.length))
+          && (sub.contains || []).every((x) => S.includes(x)));
+      // Toutes les parties de la table, pas seulement les sous-groupes.
+      const E = T.elems, parts = [];
+      for (let m = 1; m < 1 << E.length; m++) parts.push(E.filter((_, i) => m & (1 << i)));
+      const good = parts.filter(fits);
+      if (imp) { assert.equal(good.length, 0, 'aucune partie ne doit convenir'); return; }
+      assert.ok(good.length >= 1, 'une partie convient');
+      assert.equal(Math.min(...good.map((S) => S.length)), level.par);
+      if (sub.target && !sub.H) assert.ok(isSubgroup(T, sub.target), 'la cible est un sous-groupe');
+      return;
+    }
+
+    if (level.mode === 'cosets') {
+      const T = level.law;
+      assert.ok(isSubgroup(T, level.H), 'H est un sous-groupe');
+      const classes = new Set(T.elems.map((x) => coset(T, x, level.H).join()));
+      assert.equal(classes.size * level.H.length, T.elems.length, 'les classes découpent le groupe');
+      assert.equal(level.par, T.elems.length);
       return;
     }
 
@@ -202,4 +228,13 @@ test('dans les cadres, $x~ est lié à $x', () => {
   const [f] = applyRule(rule, 'e', { path: [] }, 'tree', { free: true });
   assert.deepEqual(f.atomic, ['$x']);
   assert.deepEqual(f.make({ $x: 'b' }), ['b~', 'b']);
+});
+
+test('sous-groupes et classes du Livre V', () => {
+  const by = (id) => LEVELS.find((l) => l.id === id);
+  const S3 = by('V.3').law;
+  assert.equal(subgroups(S3).length, 6);
+  assert.ok(subgroups(S3).every((H) => 6 % H.length === 0), 'Lagrange');
+  assert.deepEqual(subgroups(by('V.11').law).map((H) => H.length), [1, 5]);
+  assert.equal(powers(by('V.12').law, 'y').length, 5);
 });
