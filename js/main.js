@@ -71,7 +71,7 @@ function home() {
         <p class="sub">où l’on emploie des carrés et des couleurs<br>au lieu de lettres, pour la plus grande facilité des apprenants.</p>
         <p class="after">${PLAYABLE.map((b) => `Livre ${b.n}, ${b.title.toLowerCase()}`).join(' · ')}</p>
         <div class="rule"><i style="background:${COLORS.r}"></i><i style="background:${COLORS.y}"></i><i style="background:${COLORS.b}"></i></div>
-        <p class="intro">Quelques règles du jeu, les <b>axiomes</b>, disent quels morceaux d’une rangée de carrés on peut remplacer par quels autres. De là, on <b>déduit</b> : on transforme un mot en un autre, on démontre des lois valables pour n’importe quels éléments, et l’on prouve aussi qu’une forme <b>ne se déduit pas</b>. Chaque théorème démontré devient un outil pour la suite, jusqu’aux groupes, aux anneaux et aux algèbres.</p>
+        <p class="intro">Quelques règles du jeu, les <b>axiomes</b>, disent quels morceaux d’une rangée de carrés on peut remplacer par quels autres. De là, on <b>déduit</b> : on transforme un mot en un autre, on démontre des lois valables pour n’importe quels éléments, et l’on prouve aussi qu’une forme <b>ne se déduit pas</b>. Chaque théorème démontré devient un outil pour la suite, jusqu’aux groupes, aux anneaux, aux corps et aux espaces vectoriels.</p>
         <p class="progress">${done} / ${total} propositions démontrées</p>
         <div class="actions">
           <a class="btn primary" href="#/p/${next.id}">${done ? 'Continuer' : 'Commencer'}</a>

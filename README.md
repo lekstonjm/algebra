@@ -137,8 +137,29 @@ dans les cadres avec les axiomes de groupe.
 | XI | Pas d’élément d’ordre 4 dans le groupe du triangle | impossibilité |
 | XII | Un carré latin qui n’est pas un groupe | problème |
 
-Livres prévus : sous-groupes
-et Lagrange, morphismes et quotients, anneaux, corps, lois externes, algèbres.
+## Livres prévus
+
+On reste avec les couleurs jusqu’au bout. L’algèbre linéaire se fait sur des
+**corps finis**, où tout se compte et se vérifie exhaustivement : F₃ (blanc = 0,
+rouge = 1, rouge hachuré = −1) et F₄ (son addition est le groupe de Klein, sa
+multiplication les tiers de tour). Les nombres ne sont pas plaqués : ils naissent
+des carrés (un mot d’une seule couleur est un entier naturel, ℤ est le groupe
+engendré par 🟥, ℤ/nℤ son quotient).
+
+| Livre | Titre | Contenu |
+|---|---|---|
+| V | Sous-groupes | puissances d’un élément, classes, théorème de Lagrange |
+| VI | Morphismes et quotients | recolorier en respectant les règles ; noyau, image ; ℕ, ℤ, ℤ/nℤ |
+| VII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
+| VIII | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
+| IX | Espaces vectoriels | rangées sur F₃ : combinaisons, bases, dimension, pivot de Gauss |
+| X | Applications linéaires | matrices en grilles : noyau, image, rang, déterminant |
+| XI | Formes et distances | produit scalaire sans norme (vecteur isotrope), distance de Hamming, codes correcteurs |
+| XII | Algèbres | les matrices, F₄ vu sur F₂ |
+
+Hors de ce jeu : ce qui demande un ordre ou des longueurs (norme et produit
+scalaire euclidiens, projection, angles, produit vectoriel) relève de la
+géométrie et est réservé à la suite des *Éléments*.
 
 ## Jouer en local
 

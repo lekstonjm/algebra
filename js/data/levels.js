@@ -372,13 +372,19 @@ export const LEVELS = PLAYABLE.flatMap((b) => b.levels);
 export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 
 /** Les livres à venir, pour le sommaire. */
+// Les livres à venir. On reste avec les couleurs jusqu'au bout : l'algèbre
+// linéaire se fait sur des corps finis (F₃, F₄), où tout se compte. Ce qui
+// demande un ordre (norme et produit scalaire euclidiens, projection,
+// produit vectoriel) relève de la géométrie, réservée à la suite des Éléments.
 export const BOOKS = [
-  { n: 'V', title: 'Sous-groupes', txt: 'Classes et théorème de Lagrange.' },
-  { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image, ℤ/nℤ.' },
-  { n: 'VII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab.' },
-  { n: 'VIII', title: 'Corps', txt: 'Quand tout élément non nul est inversible.' },
-  { n: 'IX', title: 'Lois externes', txt: 'Des scalaires qui agissent sur les rangées : espaces vectoriels.' },
-  { n: 'X', title: 'Algèbres', txt: 'Un anneau et un espace vectoriel qui s’accordent.' },
+  { n: 'V', title: 'Sous-groupes', txt: 'Les puissances d’un élément forment un sous-groupe ; classes et théorème de Lagrange.' },
+  { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image. Les entiers naissent des carrés : ℕ, ℤ, puis ℤ/nℤ.' },
+  { n: 'VII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab ; ℤ/nℤ comme anneau.' },
+  { n: 'VIII', title: 'Corps', txt: 'Quand tout élément non nul est inversible : F₃ (blanc, rouge, rouge hachuré), et F₄, qui recolle le groupe de Klein et les tiers de tour.' },
+  { n: 'IX', title: 'Espaces vectoriels', txt: 'Des scalaires qui agissent sur les rangées : combinaisons, bases, dimension, pivot de Gauss.' },
+  { n: 'X', title: 'Applications linéaires', txt: 'Les matrices en grilles : noyau, image, rang, déterminant.' },
+  { n: 'XI', title: 'Formes et distances', txt: 'Un produit scalaire sans norme, où un vecteur non nul est orthogonal à lui-même ; la distance de Hamming et les codes correcteurs.' },
+  { n: 'XII', title: 'Algèbres', txt: 'Un anneau et un espace vectoriel qui s’accordent : les matrices, et F₄ vu sur F₂.' },
 ];
 
 export const NOTIONS = [
