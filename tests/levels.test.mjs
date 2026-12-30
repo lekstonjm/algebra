@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues } from '../js/term.js';
 import { LEVELS, PLAYABLE } from '../js/data/levels.js';
 import { shortestBuild, closure, SET_OPS, canon, sameSet } from '../js/sets.js';
-import { check, findSolution, cell } from '../js/grid.js';
-import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers, subgroups, isSubgroup, coset } from '../js/cayley.js';
+import { check, findSolution, allSolutions, cell } from '../js/grid.js';
+import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers, subgroups, isSubgroup, isNormal, coset } from '../js/cayley.js';
 
 test('lecture des mots et des arbres', () => {
   assert.deepEqual(W(' r  b~ '), ['r', 'b~']);
@@ -96,7 +96,7 @@ for (const level of LEVELS) {
       const sub = level.sub, T = level.law;
       const fits = (S) => (sub.target
         ? S.join() === sub.target.join()
-        : isSubgroup(T, S) && (!sub.size || S.length === sub.size) && (!sub.sizes || sub.sizes.includes(S.length))
+        : isSubgroup(T, S) && (!sub.normal || isNormal(T, S)) && (!sub.size || S.length === sub.size) && (!sub.sizes || sub.sizes.includes(S.length))
           && (sub.contains || []).every((x) => S.includes(x)));
       // Toutes les parties de la table, pas seulement les sous-groupes.
       const E = T.elems, parts = [];
@@ -152,6 +152,7 @@ for (const level of LEVELS) {
       assert.ok(sol.every((c) => !forbidden.has(c)), 'la solution évite les cases interdites');
       assert.ok(check(level, new Set(sol)).ok);
       assert.equal(sol.length, level.par);
+      if (level.grid.hom) assert.equal(allSolutions(level, 2).length, 1, 'le morphisme demandé est unique');
       return;
     }
 
@@ -237,4 +238,15 @@ test('sous-groupes et classes du Livre V', () => {
   assert.ok(subgroups(S3).every((H) => 6 % H.length === 0), 'Lagrange');
   assert.deepEqual(subgroups(by('V.11').law).map((H) => H.length), [1, 5]);
   assert.equal(powers(by('V.12').law, 'y').length, 5);
+});
+
+test('morphismes et quotients du Livre VI', () => {
+  const by = (id) => LEVELS.find((l) => l.id === id);
+  const S3 = by('VI.6').law;
+  assert.deepEqual(subgroups(S3).filter((H) => isNormal(S3, H)).map((H) => H.length), [1, 3, 6]);
+  // Un morphisme mal dessiné est signalé.
+  const L = by('VI.1');
+  const bad = new Set(L.grid.rows.map((_, i) => cell(i, i === 1 ? 1 : 0)));
+  assert.ok(!check(L, bad).ok);
+  assert.match(check(L, bad).issues[0], /morphisme/);
 });

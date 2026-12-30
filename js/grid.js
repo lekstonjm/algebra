@@ -54,24 +54,57 @@ export function check(level, cells) {
   if (goal === 'surjective' || goal === 'bijective') {
     cols.forEach((b, j) => { if (into(j) === 0) issues.push(`${g(b)} n’est l’image d’aucun élément`); });
   }
+  // Un morphisme : f(x⋆y) = f(x)⋆f(y). On ne le vérifie qu'une fois l'application complète.
+  if (level.grid.hom && rows.every((_, i) => per(i) === 1)) {
+    const bad = homLeak(level.grid.hom, imagesOf(level, cells));
+    if (bad) issues.unshift(bad);
+  }
   return { ok: !issues.length, issues };
+}
+
+/** Les images f(x), lues dans la grille d'une application : { x: f(x) }. */
+export function imagesOf(level, cells) {
+  const { rows, cols } = level.grid, f = {};
+  rows.forEach((a, i) => cols.forEach((b, j) => { if (cells.has(cell(i, j))) f[a] = b; }));
+  return f;
+}
+
+/** Le premier couple où f(x⋆y) ≠ f(x)⋆f(y), dit en pictogrammes ; ou null. */
+export function homLeak({ G, H }, f) {
+  for (const x of G.elems) for (const y of G.elems) {
+    const l = f[G.at(x, y)], r = H.at(f[x], f[y]);
+    if (l !== r) {
+      return `ce n’est pas un morphisme : ${g(x)}⋆${g(y)} = ${g(G.at(x, y))}, d’image ${g(l)}, mais f(${g(x)})⋆f(${g(y)}) = ${g(f[x])}⋆${g(f[y])} = ${g(r)}`;
+    }
+  }
+  return null;
 }
 
 /** Une solution (liste de cases), ou null s'il n'y en a pas. */
 export function findSolution(level) {
+  return allSolutions(level, 1)[0] ?? null;
+}
+
+/** Les solutions (au plus max), chacune une liste de cases. */
+export function allSolutions(level, max = 2) {
   const { rows, cols, goal } = level.grid;
-  if (goal === 'equal') return [...level.grid.target];
+  if (goal === 'equal') return [[...level.grid.target]];
   const forbidden = new Set(level.grid.forbidden || []);
-  const pick = [];
+  const pick = [], sols = [];
   const go = (i) => {
-    if (i === rows.length) return check(level, new Set(pick.map((j, k) => cell(k, j)))).ok;
+    if (sols.length >= max) return;
+    if (i === rows.length) {
+      const cells = pick.map((j, k) => cell(k, j));
+      if (check(level, new Set(cells)).ok) sols.push(cells);
+      return;
+    }
     for (let j = 0; j < cols.length; j++) {
       if (forbidden.has(cell(i, j))) continue;
       pick.push(j);
-      if (go(i + 1)) return true;
+      go(i + 1);
       pick.pop();
     }
-    return false;
   };
-  return go(0) ? pick.map((j, i) => cell(i, j)) : null;
+  go(0);
+  return sols;
 }

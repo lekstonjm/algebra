@@ -160,6 +160,31 @@ Deux mécaniques nouvelles, sur la table du groupe :
 | XI | Un groupe sans sous-groupe propre (5 est premier) | impossibilité |
 | XII | L’ordre divise | problème |
 
+## Livre VI (jouable) : morphismes et quotients
+
+Pas de mécanique nouvelle, mais les anciennes vont plus loin :
+
+- les **grilles** du Livre II dessinent des morphismes (`grid.hom = { G, H }`) :
+  une fois l’application complète, le jeu vérifie f(x⋆y) = f(x)⋆f(y) et montre
+  le premier couple qui ne convient pas ; les deux tables sont affichées ;
+- **choisir une partie** trouve des noyaux et des sous-groupes distingués
+  (`sub.normal`, avec le premier conjugué qui sort de la partie) ;
+- **compléter une table** sert au quotient (`fill.expect`) : chaque case donne
+  la classe du produit ;
+- la **réécriture** des mots du Livre I donne ℤ/3ℤ.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I–II | Recolorier en respectant les règles · Le noyau | problèmes |
+| III | Un morphisme injectif | problème |
+| IV–V | Le signe · Le noyau du signe | problèmes |
+| VI | Un sous-groupe distingué | problème |
+| VII | Un retournement n’est pas distingué | impossibilité |
+| VIII | Une image commutative : pas de morphisme surjectif des sixièmes de tour sur le triangle | impossibilité |
+| IX | Un quotient qui ne marche pas | problème |
+| X–XI | La table du quotient (théorème d’isomorphisme) · Le quotient du triangle | problèmes |
+| XII | Compter à trois près : ℤ/3ℤ | théorème |
+
 ## Livres prévus
 
 On reste avec les couleurs jusqu’au bout. L’algèbre linéaire se fait sur des
@@ -171,7 +196,6 @@ engendré par 🟥, ℤ/nℤ son quotient).
 
 | Livre | Titre | Contenu |
 |---|---|---|
-| VI | Morphismes et quotients | recolorier en respectant les règles ; noyau, image, sous-groupe distingué ; ℕ, ℤ, ℤ/nℤ |
 | VII | Présentations de groupes | des mots et des relations définissent un groupe (le moteur de réécriture du Livre I) ; tore, plan projectif |
 | VIII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
 | IX | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
@@ -268,7 +292,7 @@ npm start          # ou : python3 -m http.server 8000
 | `js/cayley.js` | tables de Cayley : neutre, associativité, puissances et ordre, vérification et complétion des tables |
 | `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js`, `js/data/book2.js` … `book5.js` | **les niveaux** (données), les livres et les notions |
+| `js/data/levels.js`, `js/data/book2.js` … `book6.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

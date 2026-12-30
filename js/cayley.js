@@ -49,6 +49,14 @@ export function checkFill(level, rows) {
       }
     });
   }
+  // La table d'un quotient : chaque case a une valeur attendue (fill.expect).
+  if (level.fill.expect) {
+    const want = level.fill.expect.map((r) => (typeof r === 'string' ? r.split(/\s+/) : r));
+    elems.forEach((x, i) => elems.forEach((y, j) => {
+      const c = rows[i][j];
+      if (c !== '.' && c !== want[i][j]) issues.push(level.fill.why ? level.fill.why(x, y, c) : `${g(x)}⋆${g(y)} ne vaut pas ${g(c)}`);
+    }));
+  }
   const uniq = [...new Set(issues)];
   return { ok: !uniq.length && left === 0, left, issues: uniq };
 }
@@ -141,3 +149,21 @@ export function subgroups(T) {
   }
   return out;
 }
+
+// -------------------------------------------- distingués et quotients --
+
+/** L'inverse de x : l'élément y tel que x⋆y soit le neutre. */
+export const inverseOf = (T, x) => T.elems.find((y) => T.at(x, y) === neutralOf(T));
+
+/** Le premier conjugué x⋆h⋆x⁻¹ qui sort de S, sous la forme [x, h, x⋆h⋆x⁻¹] ; ou null. */
+export function conjLeak(T, S) {
+  const set = new Set(S);
+  for (const x of T.elems) for (const h of S) {
+    const c = T.at(T.at(x, h), inverseOf(T, x));
+    if (!set.has(c)) return [x, h, c];
+  }
+  return null;
+}
+
+/** Un sous-groupe est distingué quand il contient tous ses conjugués. */
+export const isNormal = (T, S) => isSubgroup(T, S) && !conjLeak(T, S);

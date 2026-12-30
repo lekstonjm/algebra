@@ -3,7 +3,7 @@
 //  - GridPlay : cocher la grille d'une relation entre deux ensembles.
 // Chacune reçoit l'écran (LevelScreen) et s'occupe de la planche et du panneau.
 import { atomSVG, setSVG, treeSVG, opSVG, wordSVG, cayleySVG, SET_COLORS } from './glyph.js';
-import { checkFill, powers, leak, coset } from './cayley.js';
+import { checkFill, powers, leak, coset, conjLeak, inverseOf } from './cayley.js';
 import { SET_OPS, givenSets, sameSet } from './sets.js';
 import { check, cell, GOALS } from './grid.js';
 
@@ -168,7 +168,12 @@ export class GridPlay {
     this.wrap.innerHTML = '<svg class="board" preserveAspectRatio="xMidYMid meet"></svg>';
     this.svg = this.wrap.firstChild;
     this.svg.addEventListener('click', (e) => this.tap(e));
-    const shows = this.L.shows || [];
+    const shows = [...(this.L.shows || [])];
+    // Pour un morphisme, les deux tables : celle du départ et celle de l'arrivée.
+    if (this.G.hom) {
+      const { G, H } = this.G.hom;
+      shows.push({ name: 'départ', html: cayleySVG(G.elems, G.rows, { s: 14 }) }, { name: 'arrivée', html: cayleySVG(H.elems, H.rows, { s: 14 }) });
+    }
     screen.$('.cards').innerHTML = `<p class="goal-text">À dessiner : ${this.G.text || GOALS[this.G.goal]}.</p>` +
       shows.map((s) => `<div class="given-grid"><span class="card-name">${s.name}</span>${s.html}</div>`).join('');
     this.reset();
@@ -386,7 +391,8 @@ export class TablePlay {
     if (this.F.goals.includes('latin')) goals.push('chaque ligne et chaque colonne contient chaque élément une seule fois');
     if (this.F.goals.includes('commutative')) goals.push('la table est symétrique par rapport à la diagonale');
     if (this.F.neutral) goals.push(`${wordSVG([this.F.neutral], { s: 16 })} est neutre`);
-    screen.$('.cards').innerHTML = `<p class="goal-text">À obtenir : ${goals.join(' ; ')}.</p>`;
+    if (this.F.expect) goals.push('chaque case donne la classe du produit');
+    screen.$('.cards').innerHTML = `<p class="goal-text">À obtenir : ${goals.join(' ; ')}.</p>` + (this.F.note ? `<p class="goal-text">${this.F.note}</p>` : '');
     this.reset();
   }
 
@@ -601,7 +607,8 @@ export class SubsetPlay {
     this.svg = this.wrap.firstChild;
     this.svg.addEventListener('click', (e) => this.tap(e));
     screen.$('.cards').innerHTML = `<p class="goal-text">À choisir : ${this.sub.text}.</p>` +
-      (this.sub.H ? `<p class="goal-text">H = ${bagOf(this.sub.H)}</p>` : '');
+      (this.sub.H ? `<p class="goal-text">H = ${bagOf(this.sub.H)}</p>` : '') +
+      (this.L.shows || []).map((x) => `<div class="given-grid"><span class="card-name">${x.name}</span>${x.html}</div>`).join('');
     this.reset();
   }
 
@@ -654,6 +661,10 @@ export class SubsetPlay {
     }
     const out = leak(T, S);
     if (out) return say(`${sqs(out[0])}⋆${sqs(out[1])} = ${sqs(out[2])}, qui n’est pas dans la partie.`);
+    if (sub.normal) {
+      const c = conjLeak(T, S);
+      if (c) return say(`c’est un sous-groupe, mais pas distingué : ${sqs(c[0])}⋆${sqs(c[1])}⋆${sqs(inverseOf(T, c[0]))} = ${sqs(c[2])}, qui n’y est pas.`);
+    }
     const missing = (sub.contains || []).filter((x) => !S.includes(x));
     if (missing.length) return say(`c’est un sous-groupe, mais il lui manque ${missing.map(sqs).join(', ')}.`);
     if (sub.target) return say(`c’est un sous-groupe, mais pas ${sub.short}.`);
