@@ -4,7 +4,7 @@ const CACHE = 'algebre-__VERSION__';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/main.js', 'js/game.js', 'js/glyph.js', 'js/term.js', 'js/play.js', 'js/sets.js', 'js/grid.js',
-  'js/data/levels.js', 'js/data/book2.js', 'js/data/book3.js', 'js/data/book4.js', 'js/data/book5.js', 'js/data/book6.js', 'js/cayley.js',
+  'js/data/levels.js', 'js/data/book2.js', 'js/data/book3.js', 'js/data/book4.js', 'js/data/book5.js', 'js/data/book6.js', 'js/data/book7.js', 'js/cayley.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

@@ -185,6 +185,25 @@ Pas de mécanique nouvelle, mais les anciennes vont plus loin :
 | X–XI | La table du quotient (théorème d’isomorphisme) · Le quotient du triangle | problèmes |
 | XII | Compter à trois près : ℤ/3ℤ | théorème |
 
+## Livre VII (jouable) : présentations de groupes
+
+Des générateurs (des couleurs), leurs inverses (hachurés) et quelques
+relations définissent un groupe : chaque relation devient un axiome du moteur
+de réécriture du Livre I. Les surfaces paraissent déjà, par leur groupe.
+
+| | Proposition | Sorte |
+|---|---|---|
+| I | Le groupe libre | théorème |
+| II | Rien ne commute (forme réduite) | impossibilité |
+| III–IV | Le tore · Les inverses aussi | théorèmes |
+| V | Le tore n’écrase rien (compter les tours) | impossibilité |
+| VI | Le plan projectif | théorème |
+| VII | La bouteille de Klein | théorème |
+| VIII–IX | Le triangle en trois relations · Retourner, tourner, deux fois | théorèmes |
+| X | Le groupe de Klein par présentation | théorème |
+| XI | Où envoyer les générateurs (automorphismes du triangle) | problème |
+| XII | Pas de tore dans le triangle | impossibilité |
+
 ## Livres prévus
 
 On reste avec les couleurs jusqu’au bout. L’algèbre linéaire se fait sur des
@@ -196,7 +215,6 @@ engendré par 🟥, ℤ/nℤ son quotient).
 
 | Livre | Titre | Contenu |
 |---|---|---|
-| VII | Présentations de groupes | des mots et des relations définissent un groupe (le moteur de réécriture du Livre I) ; tore, plan projectif |
 | VIII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
 | IX | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
 | X | Espaces vectoriels | rangées sur F₃ : combinaisons, bases, dimension, pivot de Gauss |
@@ -292,7 +310,7 @@ npm start          # ou : python3 -m http.server 8000
 | `js/cayley.js` | tables de Cayley : neutre, associativité, puissances et ordre, vérification et complétion des tables |
 | `js/sets.js`, `js/grid.js` | opérations sur les ensembles, vérification des grilles, solveurs |
 | `js/main.js` | sommaire, progression (`localStorage`), service worker |
-| `js/data/levels.js`, `js/data/book2.js` … `book6.js` | **les niveaux** (données), les livres et les notions |
+| `js/data/levels.js`, `js/data/book2.js` … `book7.js` | **les niveaux** (données), les livres et les notions |
 | `sw.js`, `manifest.webmanifest`, `icons/` | application installable et hors ligne |
 
 ### Ajouter un niveau

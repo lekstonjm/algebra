@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { W, T, inv, matchWord, applyRule, shortest, reachable, same, fillValues } from '../js/term.js';
 import { LEVELS, PLAYABLE } from '../js/data/levels.js';
+import { reduce } from '../js/data/book7.js';
 import { shortestBuild, closure, SET_OPS, canon, sameSet } from '../js/sets.js';
 import { check, findSolution, allSolutions, cell } from '../js/grid.js';
 import { solveFill, checkFill, allPicks, neutralOf, orderOf, powers, subgroups, isSubgroup, isNormal, coset } from '../js/cayley.js';
@@ -249,4 +250,10 @@ test('morphismes et quotients du Livre VI', () => {
   const bad = new Set(L.grid.rows.map((_, i) => cell(i, i === 1 ? 1 : 0)));
   assert.ok(!check(L, bad).ok);
   assert.match(check(L, bad).issues[0], /morphisme/);
+});
+
+test('formes réduites du groupe libre', () => {
+  assert.deepEqual(reduce(W('r y y~ r~')), []);
+  assert.deepEqual(reduce(W('r~ r y r y~')), W('y r y~'));
+  assert.deepEqual(reduce(W('y r')), W('y r'));
 });

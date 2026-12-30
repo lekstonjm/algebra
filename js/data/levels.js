@@ -15,6 +15,7 @@ import { BOOK3, NOTIONS3 } from './book3.js';
 import { BOOK4, NOTIONS4 } from './book4.js';
 import { BOOK5, NOTIONS5 } from './book5.js';
 import { BOOK6, NOTIONS6 } from './book6.js';
+import { BOOK7, NOTIONS7 } from './book7.js';
 
 const w = (s) => wordSVG(W(s));
 const t = (s) => treeSVG(T(s));
@@ -369,6 +370,7 @@ export const PLAYABLE = [
   { n: 'IV', title: 'Groupes', levels: BOOK4 },
   { n: 'V', title: 'Sous-groupes', levels: BOOK5 },
   { n: 'VI', title: 'Morphismes et quotients', levels: BOOK6 },
+  { n: 'VII', title: 'Présentations de groupes', levels: BOOK7 },
 ];
 PLAYABLE.forEach((b) => b.levels.forEach((l, i) => { l.n = i + 1; l.book = b.n; }));
 
@@ -381,7 +383,6 @@ export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 // demande un ordre (norme et produit scalaire euclidiens, projection,
 // produit vectoriel) relève de la géométrie, réservée à la suite des Éléments.
 export const BOOKS = [
-  { n: 'VII', title: 'Présentations de groupes', txt: 'Des mots et quelques relations définissent un groupe : le tore, a⋆b = b⋆a ; le plan projectif, a⋆a = e. La charnière vers la topologie.' },
   { n: 'VIII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab ; ℤ/nℤ comme anneau.' },
   { n: 'IX', title: 'Corps', txt: 'Quand tout élément non nul est inversible : F₃ (blanc, rouge, rouge hachuré), et F₄, qui recolle le groupe de Klein et les tiers de tour.' },
   { n: 'X', title: 'Espaces vectoriels', txt: 'Des scalaires qui agissent sur les rangées : combinaisons, bases, dimension, pivot de Gauss.' },
@@ -408,4 +409,5 @@ export const NOTIONS = [
   ...NOTIONS4,
   ...NOTIONS5,
   ...NOTIONS6,
+  ...NOTIONS7,
 ];
