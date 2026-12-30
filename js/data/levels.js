@@ -379,13 +379,14 @@ export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 // demande un ordre (norme et produit scalaire euclidiens, projection,
 // produit vectoriel) relève de la géométrie, réservée à la suite des Éléments.
 export const BOOKS = [
-  { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image. Les entiers naissent des carrés : ℕ, ℤ, puis ℤ/nℤ.' },
-  { n: 'VII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab ; ℤ/nℤ comme anneau.' },
-  { n: 'VIII', title: 'Corps', txt: 'Quand tout élément non nul est inversible : F₃ (blanc, rouge, rouge hachuré), et F₄, qui recolle le groupe de Klein et les tiers de tour.' },
-  { n: 'IX', title: 'Espaces vectoriels', txt: 'Des scalaires qui agissent sur les rangées : combinaisons, bases, dimension, pivot de Gauss.' },
-  { n: 'X', title: 'Applications linéaires', txt: 'Les matrices en grilles : noyau, image, rang, déterminant.' },
-  { n: 'XI', title: 'Formes et distances', txt: 'Un produit scalaire sans norme, où un vecteur non nul est orthogonal à lui-même ; la distance de Hamming et les codes correcteurs.' },
-  { n: 'XII', title: 'Algèbres', txt: 'Un anneau et un espace vectoriel qui s’accordent : les matrices, et F₄ vu sur F₂.' },
+  { n: 'VI', title: 'Morphismes et quotients', txt: 'Recolorier en respectant les règles ; noyau, image, sous-groupe distingué. Les entiers naissent des carrés : ℕ, ℤ, puis ℤ/nℤ.' },
+  { n: 'VII', title: 'Présentations de groupes', txt: 'Des mots et quelques relations définissent un groupe : le tore, a⋆b = b⋆a ; le plan projectif, a⋆a = e. La charnière vers la topologie.' },
+  { n: 'VIII', title: 'Anneaux', txt: 'Deux lois, la distributivité en grille, a·0 = 0 et (−a)(−b) = ab ; ℤ/nℤ comme anneau.' },
+  { n: 'IX', title: 'Corps', txt: 'Quand tout élément non nul est inversible : F₃ (blanc, rouge, rouge hachuré), et F₄, qui recolle le groupe de Klein et les tiers de tour.' },
+  { n: 'X', title: 'Espaces vectoriels', txt: 'Des scalaires qui agissent sur les rangées : combinaisons, bases, dimension, pivot de Gauss.' },
+  { n: 'XI', title: 'Applications linéaires', txt: 'Les matrices en grilles : noyau, image, rang, déterminant.' },
+  { n: 'XII', title: 'Formes et distances', txt: 'Un produit scalaire sans norme, où un vecteur non nul est orthogonal à lui-même ; la distance de Hamming et les codes correcteurs.' },
+  { n: 'XIII', title: 'Algèbres', txt: 'Un anneau et un espace vectoriel qui s’accordent : les matrices, et F₄ vu sur F₂.' },
 ];
 
 export const NOTIONS = [

@@ -171,17 +171,84 @@ engendré par 🟥, ℤ/nℤ son quotient).
 
 | Livre | Titre | Contenu |
 |---|---|---|
-| VI | Morphismes et quotients | recolorier en respectant les règles ; noyau, image ; ℕ, ℤ, ℤ/nℤ |
-| VII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
-| VIII | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
-| IX | Espaces vectoriels | rangées sur F₃ : combinaisons, bases, dimension, pivot de Gauss |
-| X | Applications linéaires | matrices en grilles : noyau, image, rang, déterminant |
-| XI | Formes et distances | produit scalaire sans norme (vecteur isotrope), distance de Hamming, codes correcteurs |
-| XII | Algèbres | les matrices, F₄ vu sur F₂ |
+| VI | Morphismes et quotients | recolorier en respectant les règles ; noyau, image, sous-groupe distingué ; ℕ, ℤ, ℤ/nℤ |
+| VII | Présentations de groupes | des mots et des relations définissent un groupe (le moteur de réécriture du Livre I) ; tore, plan projectif |
+| VIII | Anneaux | distributivité en grille, a·0 = 0, (−a)(−b) = ab |
+| IX | Corps | F₃, F₄ ; ℤ/6ℤ n’est pas un corps |
+| X | Espaces vectoriels | rangées sur F₃ : combinaisons, bases, dimension, pivot de Gauss |
+| XI | Applications linéaires | matrices en grilles : noyau, image, rang, déterminant |
+| XII | Formes et distances | produit scalaire sans norme (vecteur isotrope), distance de Hamming, codes correcteurs |
+| XIII | Algèbres | les matrices, F₄ vu sur F₂ |
 
 Hors de ce jeu : ce qui demande un ordre ou des longueurs (norme et produit
 scalaire euclidiens, projection, angles, produit vectoriel) relève de la
 géométrie et est réservé à la suite des *Éléments*.
+
+## Feuille de route : trois jeux qui se rejoignent
+
+Ce jeu n’est qu’une des trois branches d’un même parcours, qui va jusqu’à la
+topologie algébrique sans quitter les carrés et les couleurs.
+
+```
+Éléments (géométrie)              Algèbre (ce jeu)
+ constructions, longueurs           mots, lois, groupes, sous-groupes
+ suite : proportions d’Eudoxe       quotients, présentations de groupes
+   → les nombres réels              anneaux, corps finis
+   → l’espace euclidien             espaces vectoriels et matrices sur F₂, F₃
+          \                         /
+           \                       /
+            Analysis situs (topologie algébrique combinatoire)
+             surfaces recollées, caractéristique d’Euler,
+             groupe fondamental, homologie sur F₂, lemme de Sperner
+```
+
+**Les ponts entre géométrie et algèbre.**
+
+- **Les groupes de symétrie** : le groupe du triangle (Livre IV) est celui des
+  symétries du triangle équilatéral, le groupe de Klein celui du rectangle ; deux
+  retournements font une rotation. C’est le programme d’Erlangen : une géométrie,
+  c’est un espace et un groupe qui le transforme. La géométrie euclidienne étudie
+  ce que conservent les isométries.
+- **Les nombres réels** viennent de la théorie des proportions d’Eudoxe (Livre V
+  d’Euclide), dans la suite des *Éléments* ; l’espace euclidien est alors un
+  espace vectoriel (ce jeu) muni d’un produit scalaire (les longueurs).
+- **La constructibilité à la règle et au compas** : la duplication du cube et la
+  trisection de l’angle sont impossibles, et la preuve passe par l’algèbre des
+  corps (Wantzel). C’est le format « impossibilité » des deux jeux.
+
+**Pourquoi la topologie algébrique est à portée.** On la prend dans sa version
+combinatoire, celle de Poincaré, qui n’a besoin ni de continuité ni de nombres
+réels :
+
+| Topologie | Ce qui existe déjà dans ce jeu |
+|---|---|
+| chemin sur un graphe, parcouru dans un sens ou l’autre | un mot de carrés, les hachurés pour le sens inverse (Livre I) |
+| groupe fondamental d’une surface | des mots et des relations : le moteur de réécriture (Livre VII) |
+| tore : a⋆b⋆a⁻¹⋆b⁻¹ = e | l’échange de deux couleurs (Livre I) |
+| plan projectif : a⋆a = e | « tout carré est neutre » (Livre I, XIII) |
+| homologie | noyaux et images de matrices sur F₂ (Livres VI, X, XI) |
+| revêtements | sous-groupes et quotients (Livres V et VI) |
+
+Trois idées pour *Analysis situs* :
+
+1. **La classification des surfaces comme réécriture** : une surface est un
+   polygone dont on recolle les bords, décrite par le mot qui en fait le tour
+   (🟥🟨🟥⁻¹🟨⁻¹ pour le tore) ; le découpage-recollage se fait par des règles sur
+   ces mots.
+2. **La caractéristique d’Euler** (sommets − arêtes + faces) se compte et ne
+   change pas : elle donne des impossibilités, comme « ce dessin ne se recolle pas
+   en sphère ».
+3. **Le lemme de Sperner** : un grand triangle triangulé, ses sommets coloriés en
+   rouge, jaune et bleu selon une règle de bord, contient forcément un petit
+   triangle tricolore. C’est la version combinatoire du théorème du point fixe de
+   Brouwer.
+
+Hors de portée : la topologie générale (ouverts, continuité, compacité) et
+l’homotopie au sens continu, remplacées par leurs versions simpliciales.
+
+**Ordre de travail.** Finir l’algèbre d’abord : l’homologie a besoin des
+quotients (Livre VI) et de l’algèbre linéaire sur F₂ (Livres X et XI), le groupe
+fondamental des présentations (Livre VII).
 
 ## Jouer en local
 
