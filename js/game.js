@@ -193,7 +193,7 @@ export class LevelScreen {
     root.innerHTML = `
       <div class="level m-${L.mode}">
         <header class="topbar">
-          <a class="back" href="#/">← Sommaire</a>
+          <a class="back" href="#/livre/${L.book}" title="Revenir au sommaire, sur le Livre ${L.book}">← Livre ${L.book}</a>
           <h1><span class="bk">Livre ${L.book} ·</span> Proposition ${roman(L.n)}. <em class="k-${L.kind}">${KIND[L.kind]}.</em></h1>
           <div class="opts"><button class="btn small ref-btn">Notions</button></div>
         </header>
@@ -488,7 +488,7 @@ export class LevelScreen {
       ${L.after ? `<p class="after">${L.after}</p>` : ''}
       ${L.unlock ? `<p class="unlock">${ICON.key}<span>Nouvel outil : <b>${L.unlock.name}</b>. ${L.unlock.text}</span></p>` : ''}
       <div class="actions">
-        <a class="btn" href="#/">Sommaire</a>
+        <a class="btn" href="#/livre/${this.level.book}">Sommaire</a>
         ${next ? `<a class="btn primary" href="#/p/${next.id}">${next.book === L.book ? 'P' : `Livre ${next.book}, p`}roposition ${roman(next.n)} →</a>` : ''}
       </div>`;
     this.$('.work').appendChild(box);

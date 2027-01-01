@@ -288,3 +288,18 @@ h1, h2, h3 { font-family: var(--caps); font-weight: normal; letter-spacing: .04e
 @media (max-width: 760px) {
   .level.m-subset .board-wrap, .level.m-cosets .board-wrap { height: 50vh; }
 }
+
+/* --------------------------------------------------- table des livres --- */
+.book-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .5em; margin: 2em auto 0; text-align: left; }
+.book-nav a { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "n t t" "n p c"; column-gap: .6em; align-items: center;
+  padding: .45em .7em; border: 1.5px solid var(--ink); background: rgba(255, 252, 240, .6); color: var(--ink); text-decoration: none; }
+.book-nav a:hover { background: #fffaf0; border-color: var(--red); }
+.book-nav .bn { grid-area: n; font-family: var(--caps); font-size: 1.5rem; color: var(--red); min-width: 1.6em; text-align: center; }
+.book-nav .bt { grid-area: t; font-family: var(--caps); font-size: .92rem; letter-spacing: .03em; line-height: 1.15; }
+.book-nav .bp { grid-area: p; height: 5px; background: rgba(0, 0, 0, .12); }
+.book-nav .bp i { display: block; height: 100%; background: var(--yellow, #e8ae17); }
+.book-nav .bc { grid-area: c; font-size: .78rem; color: var(--ink-2); }
+.book-nav a.done .bn { color: var(--ink); }
+.toc h2[id] { scroll-margin-top: 1em; }
+.toc h2 .up { font-size: .8em; margin-left: .3em; color: var(--ink-2); text-decoration: none; }
+.toc h2 .up:hover { color: var(--red); }
